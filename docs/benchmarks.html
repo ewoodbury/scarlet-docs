@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmarks — Scarlet docs</title>
+  <meta name="description" content="Scarlet documentation.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / Benchmarks</p>
+        <h1 class="doc-title">Benchmarks</h1>
+        <p class="doc-intro">These are recorded cross-engine comparisons against DuckDB 2.0.0, not a CI gate. Wins and losses are both listed.</p>
+
+        <h2 id="results">Cross-engine results</h2>
+        <div class="table-wrap">
+        <table class="scores">
+          <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>
+          <thead>
+            <tr>
+              <th scope="col">Query</th>
+              <th scope="col" class="num">Rows</th>
+              <th scope="col" class="num">DuckDB <span class="db-version">2.0.0</span></th>
+              <th scope="col" class="num">Scarlet</th>
+              <th scope="col" class="num">Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+              <tr>
+                <td data-rows="1e6">filter + count</td>
+                <td class="num">0.935 ms</td>
+                <td class="num">0.730 ms</td>
+                <td class="num"><span class="good">1.28× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e6">filter + sort</td>
+                <td class="num">70.981 ms</td>
+                <td class="num">7.122 ms</td>
+                <td class="num"><span class="good">9.97× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e6">filter + distinct</td>
+                <td class="num">1.293 ms</td>
+                <td class="num">5.396 ms</td>
+                <td class="num"><span class="bad">4.17× slower</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + count</td>
+                <td class="num">7.007 ms</td>
+                <td class="num">6.219 ms</td>
+                <td class="num"><span class="good">1.13× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + join</td>
+                <td class="num">35.801 ms</td>
+                <td class="num">6.101 ms</td>
+                <td class="num"><span class="good">5.87× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + sort</td>
+                <td class="num">687.435 ms</td>
+                <td class="num">70.678 ms</td>
+                <td class="num"><span class="good">9.73× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + distinct</td>
+                <td class="num">9.731 ms</td>
+                <td class="num">62.245 ms</td>
+                <td class="num"><span class="bad">6.40× slower</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + topn</td>
+                <td class="num">9.599 ms</td>
+                <td class="num">48.938 ms</td>
+                <td class="num"><span class="bad">5.10× slower</span></td>
+              </tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">Recorded 2026-11-17 on <code>sjc-gpu-01</code>, commit <code>22e90dc</code>, OpenJDK 21.0.13, 4 threads, spill on at a 64 MiB budget. DuckDB 2.0.0 in memory, five processes per size. Full protocol: <a href="https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md">docs/CROSS-ENGINE.md</a>.</p>
+
+        <h2 id="reading">Reading the numbers</h2>
+        <p>Times are milliseconds; lower is better. The ratio compares the two medians from one pinned run, and nothing is averaged across runs. Each row is one query on one input size.</p>
+        <p>The full twelve-query board, checksums, allocation columns, and protocol are in <code>docs/CROSS-ENGINE.md</code> in the repository.</p>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="java.html">&larr; Java</a></span>
+          <span><a href="index.html">Docs home &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#results">Cross-engine results</a></li>
+            <li><a href="#reading">Reading the numbers</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL — Scarlet docs</title>
+  <meta name="description" content="Scarlet documentation.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / SQL</p>
+        <h1 class="doc-title">SQL</h1>
+        <p class="doc-intro"><code>Sql.run</code> takes one SELECT statement and a map of table names to wide collections. It builds the same wide <code>DistCollection</code> plans as the Scala API and runs them through the same planner.</p>
+
+        <h2 id="table">Build a table</h2>
+        <p>SQL reads wide collections. Build one from typed columns with <code>DistCollection.ofColumns</code>:</p>
+        <pre class="code"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">DistCollection</span>
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideInput</span>
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">Sql</span>, <span class="tok-typ">SqlResult</span>}
+
+<span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>.ofColumns(
+  <span class="tok-typ">Vector</span>(
+    <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+    <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
+  ),
+  numPartitions = <span class="tok-num">2</span>
+)</code></pre>
+
+        <h2 id="run">Run a query</h2>
+        <p>Pass the statement and the table map to <code>Sql.run</code>. Row-returning statements produce <code>SqlResult.Rows</code>; scalar aggregates produce <code>SqlResult.Value</code>.</p>
+        <pre class="code"><code><span class="tok-typ">Sql</span>.run(
+  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
+  <span class="tok-typ">Map</span>(<span class="tok-str">&quot;orders&quot;</span> -&gt; orders)
+) <span class="tok-kw">match</span>
+  <span class="tok-kw">case</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells))
+  <span class="tok-kw">case</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(total)</code></pre>
+
+        <h2 id="explain">Explain without running</h2>
+        <p><code>Sql.explain</code> returns the plan, the path, and the physical operator tree or refusal. It executes no action.</p>
+        <pre class="code"><code><span class="tok-typ">Sql</span>.explain(
+  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
+  <span class="tok-typ">Map</span>(<span class="tok-str">&quot;orders&quot;</span> -&gt; orders)
+)</code></pre>
+
+        <h2 id="scope">Scope</h2>
+        <p>The frontend handles one SELECT statement at a time. A statement outside the supported set throws and names the node; it is not silently rewritten. SQL and the typed API share the same plan, planner, and runner.</p>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="execution.html">&larr; Execution</a></span>
+          <span><a href="java.html">Java &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#table">Build a table</a></li>
+            <li><a href="#run">Run a query</a></li>
+            <li><a href="#explain">Explain without running</a></li>
+            <li><a href="#scope">Scope</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>

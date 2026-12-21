@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation — Scarlet</title>
+  <meta name="description" content="Scarlet documentation.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <h1 class="doc-title">Documentation</h1>
+        <p class="doc-intro">Scarlet is a single-node data processing engine written in Scala 3. These pages cover building it from source, how a query runs, the SQL frontend, calling Scarlet from Java, and the recorded cross-engine numbers.</p>
+        <ul class="doc-index">
+        <li>
+          <h2 id="quickstart"><a href="quickstart.html">Quickstart</a></h2>
+          <p>Requirements, building from source, the dependency line, and first Scala and SQL programs.</p>
+        </li>
+        <li>
+          <h2 id="execution"><a href="execution.html">Execution</a></h2>
+          <p>The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.</p>
+        </li>
+        <li>
+          <h2 id="sql"><a href="sql.html">SQL</a></h2>
+          <p>Running SELECT statements over wide collections, handling results, and explaining a statement.</p>
+        </li>
+        <li>
+          <h2 id="java"><a href="java.html">Java</a></h2>
+          <p>Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.</p>
+        </li>
+        <li>
+          <h2 id="benchmarks"><a href="benchmarks.html">Benchmarks</a></h2>
+          <p>Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.</p>
+        </li>
+        </ul>
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span></span>
+          <span><a href="quickstart.html">Quickstart &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#quickstart">Quickstart</a></li>
+            <li><a href="#execution">Execution</a></li>
+            <li><a href="#sql">SQL</a></li>
+            <li><a href="#java">Java</a></li>
+            <li><a href="#benchmarks">Benchmarks</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>

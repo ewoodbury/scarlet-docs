@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Java — Scarlet docs</title>
+  <meta name="description" content="Scarlet documentation for Java callers.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / Java</p>
+        <h1 class="doc-title">Java</h1>
+        <p class="doc-intro">Scarlet targets the JVM and exposes Java-visible static entry points for wide collections and SQL. Java 17 or newer is required, the same as for Scala callers.</p>
+
+        <h2 id="setup">Setup</h2>
+        <p>The umbrella artifact is <code>com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT</code>. It brings the API, SQL, execution, and the Scala 3 runtime transitively. There is no Maven Central release yet: run <code>sbt publishLocal</code> in the Scarlet checkout to publish the artifacts to the local Ivy repository (<code>~/.ivy2/local</code>), and point Maven, Gradle, or sbt at that repository or your own until a remote release exists.</p>
+        <p class="between">Maven:</p>
+        <pre class="code"><code>&lt;dependency&gt;
+  &lt;groupId&gt;com.ewoodbury&lt;/groupId&gt;
+  &lt;artifactId&gt;scarlet_3&lt;/artifactId&gt;
+  &lt;version&gt;0.1.0-SNAPSHOT&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+        <p class="between">Gradle:</p>
+        <pre class="code"><code>implementation(<span class="tok-str">&quot;com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT&quot;</span>)</code></pre>
+        <p class="between">sbt:</p>
+        <pre class="code"><code>libraryDependencies += <span class="tok-str">&quot;com.ewoodbury&quot;</span> % <span class="tok-str">&quot;scarlet_3&quot;</span> % <span class="tok-str">&quot;0.1.0-SNAPSHOT&quot;</span></code></pre>
+
+        <h2 id="program">Java program</h2>
+        <p>Save this as <code>Totals.java</code>. It builds a wide table from typed columns, runs one SQL statement, and prints the resulting rows:</p>
+        <pre class="code" data-source="examples/Totals.java"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">DistCollection</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideInput</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideRow</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.<span class="tok-typ">Sql</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.<span class="tok-typ">SqlResult</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">List</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">Map</span>;
+<span class="tok-kw">import</span> scala.collection.immutable.<span class="tok-typ">Vector</span>;
+<span class="tok-kw">import</span> scala.jdk.javaapi.<span class="tok-typ">CollectionConverters</span>;
+
+<span class="tok-kw">public</span> <span class="tok-kw">class</span> <span class="tok-typ">Totals</span> {
+  <span class="tok-kw">public</span> <span class="tok-kw">static</span> <span class="tok-kw">void</span> main(<span class="tok-typ">String</span>[] args) {
+    <span class="tok-typ">Vector</span>&lt;<span class="tok-typ">WideInput</span>&gt; columns = <span class="tok-typ">Vector</span>.from(<span class="tok-typ">CollectionConverters</span>.asScala(<span class="tok-typ">List</span>.of(
+      <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}),
+      <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
+    )));
+
+    <span class="tok-typ">DistCollection</span>&lt;<span class="tok-typ">WideRow</span>&gt; orders = <span class="tok-typ">DistCollection</span>.ofColumns(columns, <span class="tok-num">2</span>);
+
+    scala.collection.immutable.<span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">DistCollection</span>&lt;<span class="tok-typ">WideRow</span>&gt;&gt; tables =
+      scala.collection.immutable.<span class="tok-typ">Map</span>.from(
+        <span class="tok-typ">CollectionConverters</span>.asScala(<span class="tok-typ">Map</span>.of(<span class="tok-str">&quot;orders&quot;</span>, orders))
+      );
+
+    <span class="tok-typ">SqlResult</span> result = <span class="tok-typ">Sql</span>.run(
+      <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
+      tables
+    );
+
+    <span class="tok-kw">if</span> (result <span class="tok-kw">instanceof</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Rows</span> rows) {
+      <span class="tok-kw">for</span> (<span class="tok-typ">WideRow</span> row : <span class="tok-typ">CollectionConverters</span>.asJava(rows.rows().collect())) {
+        <span class="tok-typ">System</span>.out.println(row.cells());
+      }
+    } <span class="tok-kw">else</span> <span class="tok-kw">if</span> (result <span class="tok-kw">instanceof</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Value</span> value) {
+      <span class="tok-typ">System</span>.out.println(value.result());
+    }
+  }
+}</code></pre>
+
+        <h2 id="output">Output</h2>
+        <pre class="code"><code><span class="tok-typ">Vector</span>(<span class="tok-typ">Int32</span>(<span class="tok-num">1</span>), <span class="tok-typ">Int64</span>(<span class="tok-num">55</span>))
+<span class="tok-typ">Vector</span>(<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>), <span class="tok-typ">Int64</span>(<span class="tok-num">100</span>))
+<span class="tok-typ">Vector</span>(<span class="tok-typ">Int32</span>(<span class="tok-num">3</span>), <span class="tok-typ">Int64</span>(<span class="tok-num">5</span>))</code></pre>
+        <p>The Java example goes through the same planner and columnar execution path as the Scala and SQL examples. <code>DistCollection.ofColumns</code>, <code>WideInput.ints</code> / <code>longs</code>, and <code>Sql.run</code> are static methods on the public JVM classes, so the call site uses no Scala syntax.</p>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="sql.html">&larr; SQL</a></span>
+          <span><a href="benchmarks.html">Benchmarks &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#setup">Setup</a></li>
+            <li><a href="#program">Java program</a></li>
+            <li><a href="#output">Output</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>

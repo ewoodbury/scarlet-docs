@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scarlet — a columnar query engine for the JVM</title>
+  <meta name="description" content="Scarlet is a single-node, columnar query engine written in Scala 3.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <h1 class="title">
+        <a href="index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a>
+      </h1>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="docs/index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="intro">Scarlet is a single-node data processing engine written in Scala 3. It has lazy, immutable collections, shuffle-based wide operations, vectorized column kernels, and SQL over the same plans.</p>
+
+        <h2 id="example">Example</h2>
+        <pre class="code"><code><span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>(
+  <span class="tok-typ">Seq</span>(<span class="tok-str">&quot;ada&quot;</span> -&gt; <span class="tok-num">40</span>, <span class="tok-str">&quot;ada&quot;</span> -&gt; <span class="tok-num">15</span>, <span class="tok-str">&quot;grace&quot;</span> -&gt; <span class="tok-num">20</span>, <span class="tok-str">&quot;grace&quot;</span> -&gt; <span class="tok-num">80</span>, <span class="tok-str">&quot;linus&quot;</span> -&gt; <span class="tok-num">5</span>),
+  numPartitions = <span class="tok-num">2</span>
+)
+
+<span class="tok-kw">val</span> totals = orders
+  .filter { <span class="tok-kw">case</span> (_, amount) =&gt; amount &gt;= <span class="tok-num">10</span> }
+  .map { <span class="tok-kw">case</span> (customer, amount) =&gt; customer -&gt; amount.toLong }
+  .reduceByKey(_ + _)
+
+totals.collect() <span class="tok-com">// Seq(&quot;ada&quot; -&gt; 55L, &quot;grace&quot; -&gt; 100L)</span></code></pre>
+        <p class="between">The SQL frontend builds the same plans from wide collections:</p>
+        <pre class="code"><code><span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>.ofColumns(
+  <span class="tok-typ">Vector</span>(
+    <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+    <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
+  ),
+  <span class="tok-num">2</span>
+)
+
+<span class="tok-typ">Sql</span>.run(
+  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
+  <span class="tok-typ">Map</span>(<span class="tok-str">&quot;orders&quot;</span> -&gt; orders)
+)</code></pre>
+
+        <p class="between">Java 17+ uses the same wide and SQL APIs through static JVM entry points. Artifact: <code>com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT</code> (build from source for now):</p>
+        <pre class="code"><code><span class="tok-typ">Vector</span>&lt;<span class="tok-typ">WideInput</span>&gt; columns = <span class="tok-typ">Vector</span>.from(<span class="tok-typ">CollectionConverters</span>.asScala(<span class="tok-typ">List</span>.of(
+  <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}),
+  <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
+)));
+
+<span class="tok-typ">DistCollection</span>&lt;<span class="tok-typ">WideRow</span>&gt; orders = <span class="tok-typ">DistCollection</span>.ofColumns(columns, <span class="tok-num">2</span>);
+
+<span class="tok-typ">SqlResult</span> result = <span class="tok-typ">Sql</span>.run(
+  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
+  scala.collection.immutable.<span class="tok-typ">Map</span>.from(
+    <span class="tok-typ">CollectionConverters</span>.asScala(java.util.<span class="tok-typ">Map</span>.of(<span class="tok-str">&quot;orders&quot;</span>, orders))
+  )
+);</code></pre>
+        <p class="note">Complete class, Maven and Gradle setup, and output: <a href="docs/java.html">docs/java</a>.</p>
+
+        <h2 id="benchmarks">Benchmarks</h2>
+        <div class="table-wrap">
+        <table class="scores">
+          <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>
+          <thead>
+            <tr>
+              <th scope="col">Query</th>
+              <th scope="col" class="num">Rows</th>
+              <th scope="col" class="num">DuckDB <span class="db-version">2.0.0</span></th>
+              <th scope="col" class="num">Scarlet</th>
+              <th scope="col" class="num">Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+              <tr>
+                <td data-rows="1e6">filter + sort</td>
+                <td class="num">70.981 ms</td>
+                <td class="num">7.122 ms</td>
+                <td class="num"><span class="good">9.97× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + sort</td>
+                <td class="num">687.435 ms</td>
+                <td class="num">70.678 ms</td>
+                <td class="num"><span class="good">9.73× faster</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + distinct</td>
+                <td class="num">9.731 ms</td>
+                <td class="num">62.245 ms</td>
+                <td class="num"><span class="bad">6.40× slower</span></td>
+              </tr>
+              <tr>
+                <td data-rows="1e7">filter + topn</td>
+                <td class="num">9.599 ms</td>
+                <td class="num">48.938 ms</td>
+                <td class="num"><span class="bad">5.10× slower</span></td>
+              </tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">DuckDB 2.0.0, 4 threads, commit <code>22e90dc</code>, 17 Nov 2026. Full protocol: <a href="https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md">docs/CROSS-ENGINE.md</a>.</p>
+
+        <h2 id="how">How it runs</h2>
+        <ul class="list">
+          <li>Transformations build a lazy plan. Nothing runs until an action executes it.</li>
+          <li>Narrow filter and map chains fuse into vectorized kernels over 8,192-row batches. Wide operations exchange by key.</li>
+          <li>Plans the columnar path does not accept run on the row path. <code>explain()</code> reports the chosen path and any refusal.</li>
+        </ul>
+
+        <h2 id="get">Getting it</h2>
+        <p>There is no Maven Central release yet. Build from source with <code>sbt publishLocal</code>, then add <code>"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"</code> to your build. Spill to disk is opt-in and off by default.</p>
+      </main>
+
+      <aside class="rail" aria-label="Page and project links">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="docs/index.html">Docs home</a></li>
+            <li><a href="docs/quickstart.html">Quickstart</a></li>
+            <li><a href="docs/execution.html">Execution</a></li>
+            <li><a href="docs/sql.html">SQL</a></li>
+            <li><a href="docs/java.html">Java</a></li>
+            <li><a href="docs/benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#example">Example</a></li>
+            <li><a href="#benchmarks">Benchmarks</a></li>
+            <li><a href="#how">How it runs</a></li>
+            <li><a href="#get">Getting it</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>
