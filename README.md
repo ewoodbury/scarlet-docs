@@ -55,7 +55,20 @@ The repo is laid out for GitHub Pages with `.github/workflows/pages.yml`:
 1. Push to `main` (or run the workflow manually).
 2. The workflow runs `scripts/check.py`, stages `index.html`, `style.css`, `favicon.svg`, `CNAME`, `.nojekyll`, and `docs/` into `_site/`, uploads the Pages artifact, and deploys.
 3. In the GitHub repo settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
-4. `CNAME` is set to `scarletdev.com`. Point the domain's DNS at GitHub Pages (apex `A`/`AAAA` records, or a `www` CNAME) and enable **Enforce HTTPS** once the certificate is issued.
+4. In **Settings → Pages → Custom domain**, enter `scarletdev.com` and save. With a custom Actions workflow, GitHub uses this setting and ignores the `CNAME` file (the file is staged for completeness only).
+5. Point the domain's DNS at GitHub Pages (see below), then enable **Enforce HTTPS** once the certificate is issued.
+
+### Cloudflare DNS for `scarletdev.com`
+
+All records should start as **DNS only** (grey cloud), not proxied:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| `A` | `@` | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
+| `AAAA` | `@` | `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` |
+| `CNAME` | `www` | `ewoodbury.github.io` |
+
+Remove conflicting default `A`, `AAAA`, or `CNAME` records for `@` and `www` first. Keep the records DNS-only while GitHub issues its certificate; proxying through Cloudflare is optional later and requires SSL/TLS mode **Full (strict)**.
 
 `examples/` and `scripts/` are not part of the deployed site.
 
