@@ -87,7 +87,7 @@ a:focus-visible {
 }
 
 .page {
-  max-width: 900px;
+  max-width: 990px;
   margin: 0 auto;
   padding: 26px 16px 34px;
 }
@@ -136,7 +136,7 @@ a:focus-visible {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 188px;
+  grid-template-columns: minmax(0, 1fr) 207px;
   padding-top: 18px;
 }
 
@@ -318,6 +318,17 @@ code {
 
 .rail li:last-child {
   margin-bottom: 0;
+}
+
+.rail__sub {
+  margin: 4px 0 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--hair);
+  list-style: none;
+}
+
+.doc-index__sub {
+  padding-left: 18px;
 }
 
 .footer {
