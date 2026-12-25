@@ -71,7 +71,7 @@ public class Totals {
 [3, 5]
 ```
 
-The Java entry points are in `com.ewoodbury.scarlet.javaapi`. `Table.builder` builds a table, `Sql.run` runs a statement, and `QueryResult` holds the rows. The [Java API Guide](api-java.html) documents the full Java surface; the [SQL guide](sql.html) covers the statements.
+The Java entry points are in `com.ewoodbury.scarlet.javaapi`. `Table.builder` builds a table, `Sql.run` runs a statement, and `QueryResult` holds the rows. The [API Reference](api-java.html) documents the full Java surface; the [SQL guide](sql.html) covers the statements.
 
 ## Engines {#engines}
 
