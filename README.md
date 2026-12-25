@@ -1,5 +1,7 @@
 # scarlet-docs
 
+<img src="favicon.svg" width="32" height="32" alt="Scarlet logo">
+
 Static homepage and documentation for Scarlet at [scarletdev.com](https://scarletdev.com).
 
 Docs pages are written in Markdown and rendered by a small standard-library Python build (`scripts/build.py`). Generated HTML (`docs/*.html` and the homepage `index.html` from `content/home.md`) is not committed: `make build` regenerates it, and CI builds it on every deploy. No JavaScript, no external assets.
