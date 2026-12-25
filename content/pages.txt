@@ -20,3 +20,9 @@ execution | Execution | The plan, the rewrite engine, the physical planner, the 
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
 benchmarks | Cross-engine results | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
+
+## API Guide
+api-dataset | API: api | Dataset, Column, Table, and ScarletEngine.
+api-sql | API: sql | Sql, PreparedQuery, SqlParam, and QueryResult.
+api-io | API: io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
+api-core | API: core | Row, Cell, QueryOptions, TableSource, and errors.
