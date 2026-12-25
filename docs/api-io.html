@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API: com.ewoodbury.scarlet.io and com.ewoodbury.scarlet.parquet — Scarlet docs</title>
+  <meta name="description" content="CSV, NDJSON, JDBC, and Parquet readers and writers.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / API: com.ewoodbury.scarlet.io and com.ewoodbury.scarlet.parquet</p>
+        <h1 class="doc-title">API: <code>com.ewoodbury.scarlet.io</code> and <code>com.ewoodbury.scarlet.parquet</code></h1>
+        <p class="doc-intro">Readers and writers. See the <a href="io.html">I/O and Parquet guide</a> for examples.</p>
+
+        <h2 id="csvreader"><code>CsvReader</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> read(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], delimiter: <span class="tok-typ">Char</span> = <span class="tok-str">','</span>, hasHeader: <span class="tok-typ">Boolean</span> = <span class="tok-kw">true</span>, projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]] = <span class="tok-typ">None</span>): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> read(in: <span class="tok-typ">InputStream</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>]): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> read(in: <span class="tok-typ">InputStream</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], delimiter: <span class="tok-typ">Char</span>, hasHeader: <span class="tok-typ">Boolean</span>, projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]]): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> infer(path: <span class="tok-typ">Path</span>, delimiter: <span class="tok-typ">Char</span> = <span class="tok-str">','</span>, sampleRows: <span class="tok-typ">Int</span> = <span class="tok-num">1000</span>): <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>]
+<span class="tok-kw">def</span> infer(in: <span class="tok-typ">InputStream</span>, delimiter: <span class="tok-typ">Char</span>, sampleRows: <span class="tok-typ">Int</span>): <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>]
+<span class="tok-kw">def</span> source(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], chunkRows: <span class="tok-typ">Int</span> = <span class="tok-num">4096</span>, delimiter: <span class="tok-typ">Char</span> = <span class="tok-str">','</span>, hasHeader: <span class="tok-typ">Boolean</span> = <span class="tok-kw">true</span>): <span class="tok-typ">TableSource</span>
+<span class="tok-kw">def</span> batches(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], chunkRows: <span class="tok-typ">Int</span> = <span class="tok-num">4096</span>, delimiter: <span class="tok-typ">Char</span> = <span class="tok-str">','</span>, hasHeader: <span class="tok-typ">Boolean</span> = <span class="tok-kw">true</span>, projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]] = <span class="tok-typ">None</span>): <span class="tok-typ">Iterator</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">Column</span>]] &amp; <span class="tok-typ">AutoCloseable</span>
+<span class="tok-kw">def</span> batches(in: <span class="tok-typ">InputStream</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], chunkRows: <span class="tok-typ">Int</span>, delimiter: <span class="tok-typ">Char</span>, hasHeader: <span class="tok-typ">Boolean</span>, projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]]): <span class="tok-typ">Iterator</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">Column</span>]] &amp; <span class="tok-typ">AutoCloseable</span></code></pre>
+
+        <p class="between">Stream reads close <code>in</code>. <code>source</code> is lazy: the file opens on each scan. <code>batches</code> yields one batch per chunk and closes itself at the end of the stream.</p>
+
+        <h2 id="csvwriter"><code>CsvWriter</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], path: <span class="tok-typ">Path</span>, delimiter: <span class="tok-typ">Char</span> = <span class="tok-str">','</span>, includeHeader: <span class="tok-typ">Boolean</span> = <span class="tok-kw">true</span>): <span class="tok-typ">Unit</span>
+<span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], out: <span class="tok-typ">OutputStream</span>, delimiter: <span class="tok-typ">Char</span>, includeHeader: <span class="tok-typ">Boolean</span>): <span class="tok-typ">Unit</span></code></pre>
+
+        <p class="between">The stream form leaves <code>out</code> open; the caller owns it. An empty collection writes nothing, header included.</p>
+
+        <h2 id="ndjsonreader"><code>NdjsonReader</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> read(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]] = <span class="tok-typ">None</span>): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> read(in: <span class="tok-typ">InputStream</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>]): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> read(in: <span class="tok-typ">InputStream</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]]): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> source(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], chunkRows: <span class="tok-typ">Int</span> = <span class="tok-num">4096</span>): <span class="tok-typ">TableSource</span>
+<span class="tok-kw">def</span> batches(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], chunkRows: <span class="tok-typ">Int</span> = <span class="tok-num">4096</span>, projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]] = <span class="tok-typ">None</span>): <span class="tok-typ">Iterator</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">Column</span>]] &amp; <span class="tok-typ">AutoCloseable</span>
+<span class="tok-kw">def</span> batches(in: <span class="tok-typ">InputStream</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], chunkRows: <span class="tok-typ">Int</span>, projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]]): <span class="tok-typ">Iterator</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">Column</span>]] &amp; <span class="tok-typ">AutoCloseable</span></code></pre>
+
+        <p class="between">One JSON object per line. Unknown keys are ignored; blank lines are skipped.</p>
+
+        <h2 id="ndjsonwriter"><code>NdjsonWriter</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], path: <span class="tok-typ">Path</span>): <span class="tok-typ">Unit</span>
+<span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], out: <span class="tok-typ">OutputStream</span>): <span class="tok-typ">Unit</span></code></pre>
+
+        <h2 id="jdbc"><code>Jdbc</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> source(resultSet: <span class="tok-typ">ResultSet</span>, chunkRows: <span class="tok-typ">Int</span> = <span class="tok-num">4096</span>): <span class="tok-typ">TableSource</span></code></pre>
+
+        <p class="between">A lazy source over a JDBC <code>ResultSet</code>. It takes ownership of the result set and maps SQL types to column kinds; see the <a href="io.html#jdbc">I/O guide</a>. Unmapped types are refused, naming the column and SQL type.</p>
+
+        <h2 id="parquetreader"><code>ParquetReader</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> read(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]] = <span class="tok-typ">None</span>, filter: <span class="tok-typ">Option</span>[<span class="tok-typ">RowGroupFilter</span>] = <span class="tok-typ">None</span>): <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>]
+<span class="tok-kw">def</span> source(path: <span class="tok-typ">Path</span>, fields: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>]): <span class="tok-typ">TableSource</span>
+<span class="tok-kw">def</span> batches(path: <span class="tok-typ">Path</span>, schema: <span class="tok-typ">Vector</span>[<span class="tok-typ">ColumnField</span>], projection: <span class="tok-typ">Option</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">String</span>]] = <span class="tok-typ">None</span>): <span class="tok-typ">Iterator</span>[<span class="tok-typ">Vector</span>[<span class="tok-typ">Column</span>]] &amp; <span class="tok-typ">AutoCloseable</span></code></pre>
+
+        <p class="between">The schema is matched positionally: column count, names, and kinds must agree. <code>source</code> is lazy, one row group at a time. <code>batches</code> yields one batch per row group, in file order.</p>
+
+        <h2 id="parquetwriter"><code>ParquetWriter</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], path: <span class="tok-typ">Path</span>, rowGroupRows: <span class="tok-typ">Int</span> = <span class="tok-num">65536</span>, compression: <span class="tok-typ">ParquetCompression</span> = <span class="tok-typ">ParquetCompression</span>.<span class="tok-typ">Uncompressed</span>): <span class="tok-typ">Unit</span>
+<span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], out: <span class="tok-typ">OutputStream</span>, rowGroupRows: <span class="tok-typ">Int</span>): <span class="tok-typ">Unit</span>
+<span class="tok-kw">def</span> write(collection: <span class="tok-typ">Dataset</span>[<span class="tok-typ">Row</span>], out: <span class="tok-typ">OutputStream</span>, rowGroupRows: <span class="tok-typ">Int</span>, compression: <span class="tok-typ">ParquetCompression</span>): <span class="tok-typ">Unit</span></code></pre>
+
+        <p class="between">The schema comes from the first row; an empty collection is refused, as are rows that disagree on schema and <code>Time</code> columns. <code>rowGroupRows</code> must be positive.</p>
+
+        <h2 id="parquetcompression"><code>ParquetCompression</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">enum</span> <span class="tok-typ">ParquetCompression</span>:
+  <span class="tok-kw">case</span> <span class="tok-typ">Uncompressed</span>, <span class="tok-typ">Snappy</span>, <span class="tok-typ">Zstd</span></code></pre>
+
+        <h2 id="rowgroupfilter"><code>RowGroupFilter</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">enum</span> <span class="tok-typ">RowGroupFilter</span>:
+  <span class="tok-kw">case</span> <span class="tok-typ">IntRange</span>(column: <span class="tok-typ">String</span>, low: <span class="tok-typ">Long</span>, high: <span class="tok-typ">Long</span>)
+  <span class="tok-kw">case</span> <span class="tok-typ">NotNull</span>(column: <span class="tok-typ">String</span>)
+
+<span class="tok-kw">def</span> between(column: <span class="tok-typ">String</span>, low: <span class="tok-typ">Long</span>, high: <span class="tok-typ">Long</span>): <span class="tok-typ">RowGroupFilter</span>
+<span class="tok-kw">def</span> notNull(column: <span class="tok-typ">String</span>): <span class="tok-typ">RowGroupFilter</span></code></pre>
+
+        <p class="between">A group is read only when the filter says it may contain matching rows, judged from row-group statistics. Skipping never changes the result. <code>between</code> requires <code>low &lt;= high</code>.</p>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="api-sql.html">&larr; API: sql</a></span>
+          <span><a href="api-core.html">API: core &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>User Guide</h2>
+          <ul>
+            <li><a href="guide.html">User Guide</a></li>
+            <li><a href="datasets.html">Datasets and tables</a></li>
+            <li><a href="transformations.html">Transformations</a></li>
+            <li><a href="joins.html">Joins</a></li>
+            <li><a href="types.html">Types and nulls</a></li>
+            <li><a href="io.html">I/O and Parquet</a></li>
+            <li><a href="performance.html">Performance</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>Reference</h2>
+          <ul>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>API Guide</h2>
+          <ul>
+            <li><a href="api-dataset.html">API: api</a></li>
+            <li><a href="api-sql.html">API: sql</a></li>
+            <li><a href="api-io.html">API: io and parquet</a></li>
+            <li><a href="api-core.html">API: core</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#csvreader">CsvReader</a></li>
+            <li><a href="#csvwriter">CsvWriter</a></li>
+            <li><a href="#ndjsonreader">NdjsonReader</a></li>
+            <li><a href="#ndjsonwriter">NdjsonWriter</a></li>
+            <li><a href="#jdbc">Jdbc</a></li>
+            <li><a href="#parquetreader">ParquetReader</a></li>
+            <li><a href="#parquetwriter">ParquetWriter</a></li>
+            <li><a href="#parquetcompression">ParquetCompression</a></li>
+            <li><a href="#rowgroupfilter">RowGroupFilter</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>
