@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL — Scarlet docs</title>
-  <meta name="description" content="Scarlet documentation.">
+  <meta name="description" content="Running SELECT statements over wide collections, handling results, and explaining a statement.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -31,36 +31,43 @@
         <p class="doc-intro"><code>Sql.run</code> takes one SELECT statement and a map of table names to wide collections. It builds the same wide <code>DistCollection</code> plans as the Scala API and runs them through the same planner.</p>
 
         <h2 id="table">Build a table</h2>
+
         <p>SQL reads wide collections. Build one from typed columns with <code>DistCollection.ofColumns</code>:</p>
+
         <pre class="code"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">DistCollection</span>
 <span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideInput</span>
 <span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">Sql</span>, <span class="tok-typ">SqlResult</span>}
 
 <span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>.ofColumns(
   <span class="tok-typ">Vector</span>(
-    <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
-    <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
+    <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+    <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
   ),
   numPartitions = <span class="tok-num">2</span>
 )</code></pre>
 
         <h2 id="run">Run a query</h2>
+
         <p>Pass the statement and the table map to <code>Sql.run</code>. Row-returning statements produce <code>SqlResult.Rows</code>; scalar aggregates produce <code>SqlResult.Value</code>.</p>
+
         <pre class="code"><code><span class="tok-typ">Sql</span>.run(
-  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
-  <span class="tok-typ">Map</span>(<span class="tok-str">&quot;orders&quot;</span> -&gt; orders)
+  <span class="tok-str">"select customer, sum(amount) as total from orders group by customer"</span>,
+  <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders)
 ) <span class="tok-kw">match</span>
   <span class="tok-kw">case</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells))
   <span class="tok-kw">case</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(total)</code></pre>
 
         <h2 id="explain">Explain without running</h2>
+
         <p><code>Sql.explain</code> returns the plan, the path, and the physical operator tree or refusal. It executes no action.</p>
+
         <pre class="code"><code><span class="tok-typ">Sql</span>.explain(
-  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
-  <span class="tok-typ">Map</span>(<span class="tok-str">&quot;orders&quot;</span> -&gt; orders)
+  <span class="tok-str">"select customer, sum(amount) as total from orders group by customer"</span>,
+  <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders)
 )</code></pre>
 
         <h2 id="scope">Scope</h2>
+
         <p>The frontend handles one SELECT statement at a time. A statement outside the supported set throws and names the node; it is not silently rewritten. SQL and the typed API share the same plan, planner, and runner.</p>
 
         <nav class="doc-nav" aria-label="Docs pages">

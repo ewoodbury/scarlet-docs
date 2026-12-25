@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check site
-        run: python3 scripts/check.py
+        run: make check
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

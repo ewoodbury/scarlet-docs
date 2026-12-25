@@ -1,0 +1,872 @@
+#!/usr/bin/env python3
+"""Build the scarlet-docs HTML pages from Markdown sources.
+
+Standard library only. Sources live in content/ and the generated pages are
+written to docs/*.html, which are committed with the repository.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONTENT = ROOT / "content"
+DOCS = ROOT / "docs"
+PAGES_FILE = CONTENT / "pages.txt"
+
+GITHUB_URL = "https://github.com/ewoodbury/scarlet"
+FOOTER = (
+    "Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer "
+    "&middot; MIT &middot; not on Maven Central yet"
+)
+
+
+class BuildError(Exception):
+    """A Markdown source or page-list problem."""
+
+
+@dataclass(frozen=True)
+class PageInfo:
+    slug: str
+    rail: str
+    description: str
+
+
+@dataclass
+class ParsedPage:
+    title_html: str
+    title_plain: str
+    body: str
+    toc: list[tuple[str, str]]
+    ids: set[str]
+
+
+def esc(text: str) -> str:
+    return html.escape(text, quote=False)
+
+
+def attr(text: str) -> str:
+    return html.escape(text, quote=True)
+
+
+def load_manifest() -> list[PageInfo]:
+    pages: list[PageInfo] = []
+    seen: set[str] = set()
+    for lineno, raw in enumerate(PAGES_FILE.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) != 3 or not all(parts):
+            raise BuildError(
+                f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: expected slug | rail label | description"
+            )
+        slug, rail, description = parts
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug):
+            raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: invalid slug {slug!r}")
+        if slug in seen:
+            raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: duplicate slug {slug!r}")
+        seen.add(slug)
+        pages.append(PageInfo(slug, rail, description))
+    if not pages:
+        raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}: no pages listed")
+    return pages
+
+
+# Inline Markdown ---------------------------------------------------------
+
+ESCAPABLE = set(r"\`*_{}[]()#+-.!|>")
+
+
+def _find_close(src: str, start: int, open_ch: str, close_ch: str) -> int:
+    depth = 1
+    i = start
+    while i < len(src):
+        ch = src[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "`":
+            j = i
+            while j < len(src) and src[j] == "`":
+                j += 1
+            ticks = src[i:j]
+            end = src.find(ticks, j)
+            if end != -1:
+                i = end + len(ticks)
+                continue
+        if ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
+
+
+def render_inline(src: str) -> tuple[str, str]:
+    """Render inline Markdown to HTML and plain text."""
+    out: list[str] = []
+    plain: list[str] = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        if ch == "\\" and i + 1 < n and src[i + 1] in ESCAPABLE:
+            literal = src[i + 1]
+            out.append(esc(literal))
+            plain.append(literal)
+            i += 2
+            continue
+        if ch == "`":
+            j = i
+            while j < n and src[j] == "`":
+                j += 1
+            ticks = src[i:j]
+            end = src.find(ticks, j)
+            if end != -1:
+                code = src[j:end]
+                if len(code) > 1 and code.startswith(" ") and code.endswith(" ") and code.strip():
+                    code = code[1:-1]
+                out.append(f"<code>{esc(code)}</code>")
+                plain.append(code)
+                i = end + len(ticks)
+                continue
+        image = src.startswith("![", i)
+        if image or ch == "[":
+            label_start = i + (2 if image else 1)
+            close = _find_close(src, label_start, "[", "]")
+            if close != -1 and close + 1 < n and src[close + 1] == "(":
+                end = _find_close(src, close + 2, "(", ")")
+                if end != -1:
+                    label = src[label_start:close]
+                    url = src[close + 2:end].strip()
+                    label_html, label_plain = render_inline(label)
+                    if image:
+                        out.append(f'<img src="{attr(url)}" alt="{attr(label_plain)}">')
+                    else:
+                        out.append(f'<a href="{attr(url)}">{label_html}</a>')
+                    plain.append(label_plain)
+                    i = end + 1
+                    continue
+        if src.startswith("**", i) or src.startswith("__", i):
+            marker = src[i:i + 2]
+            end = src.find(marker, i + 2)
+            if end != -1:
+                inner_html, inner_plain = render_inline(src[i + 2:end])
+                out.append(f"<strong>{inner_html}</strong>")
+                plain.append(inner_plain)
+                i = end + 2
+                continue
+        if ch in "*_":
+            if ch == "_" and 0 < i < n - 1 and src[i - 1].isalnum() and src[i + 1].isalnum():
+                out.append(ch)
+                plain.append(ch)
+                i += 1
+                continue
+            end = src.find(ch, i + 1)
+            if end > i + 1:
+                inner_html, inner_plain = render_inline(src[i + 1:end])
+                out.append(f"<em>{inner_html}</em>")
+                plain.append(inner_plain)
+                i = end + 1
+                continue
+        out.append(esc(ch))
+        plain.append(ch)
+        i += 1
+    return "".join(out), "".join(plain)
+
+
+# Syntax highlighting -----------------------------------------------------
+
+CODE_KEYWORDS = {
+    "abstract", "case", "catch", "class", "def", "do", "else", "end", "enum",
+    "export", "extends", "extension", "false", "final", "finally", "for",
+    "given", "if", "implicit", "import", "instanceof", "lazy", "match", "new",
+    "null", "object", "opaque", "open", "override", "package", "private",
+    "protected", "public", "return", "sealed", "static", "super", "then",
+    "this", "throw", "trait", "true", "try", "type", "using", "val", "var",
+    "void", "while", "with", "yield", "int", "long", "double", "float",
+    "boolean", "byte", "short", "char",
+}
+
+SQL_KEYWORDS = {
+    "all", "and", "as", "asc", "between", "by", "case", "cast", "create",
+    "cross", "delete", "desc", "distinct", "else", "end", "except", "exists",
+    "false", "from", "full", "group", "having", "in", "inner", "insert",
+    "intersect", "into", "is", "join", "left", "like", "limit", "not", "null",
+    "offset", "on", "or", "order", "outer", "over", "partition", "range",
+    "recursive", "right", "rows", "select", "set", "then", "true", "union",
+    "update", "using", "values", "when", "where", "with",
+}
+
+SHELL_WORDS = {
+    "cd", "export", "git", "gradle", "java", "javac", "make", "mvn", "python3",
+    "sbt", "scala",
+}
+
+
+def _highlight_c_like(code: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(code)
+    while i < n:
+        ch = code[i]
+        if code.startswith("//", i):
+            j = code.find("\n", i)
+            if j == -1:
+                j = n
+            out.append(f'<span class="tok-com">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if code.startswith("/*", i):
+            j = code.find("*/", i + 2)
+            j = n if j == -1 else j + 2
+            out.append(f'<span class="tok-com">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch in "\"'":
+            j = i + 1
+            while j < n:
+                if code[j] == "\\":
+                    j += 2
+                    continue
+                if code[j] == ch:
+                    j += 1
+                    break
+                if code[j] == "\n":
+                    break
+                j += 1
+            out.append(f'<span class="tok-str">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch.isdigit():
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] in "._"):
+                j += 1
+            out.append(f'<span class="tok-num">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch.isalpha() or ch in "_$":
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] in "_$"):
+                j += 1
+            word = code[i:j]
+            if word in CODE_KEYWORDS:
+                out.append(f'<span class="tok-kw">{word}</span>')
+            elif word[0].isupper():
+                out.append(f'<span class="tok-typ">{word}</span>')
+            else:
+                out.append(esc(word))
+            i = j
+            continue
+        out.append(esc(ch))
+        i += 1
+    return "".join(out)
+
+
+def _highlight_sql(code: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(code)
+    while i < n:
+        ch = code[i]
+        if code.startswith("--", i):
+            j = code.find("\n", i)
+            if j == -1:
+                j = n
+            out.append(f'<span class="tok-com">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch in "'\"":
+            j = i + 1
+            while j < n:
+                if code[j] == ch:
+                    if j + 1 < n and code[j + 1] == ch:
+                        j += 2
+                        continue
+                    j += 1
+                    break
+                j += 1
+            out.append(f'<span class="tok-str">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch.isdigit():
+            j = i + 1
+            while j < n and (code[j].isdigit() or code[j] == "."):
+                j += 1
+            out.append(f'<span class="tok-num">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch.isalpha() or ch == "_":
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] == "_"):
+                j += 1
+            word = code[i:j]
+            if word.lower() in SQL_KEYWORDS:
+                out.append(f'<span class="tok-kw">{esc(word)}</span>')
+            else:
+                out.append(esc(word))
+            i = j
+            continue
+        out.append(esc(ch))
+        i += 1
+    return "".join(out)
+
+
+def _highlight_shell(code: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(code)
+    while i < n:
+        ch = code[i]
+        if ch == "#":
+            j = code.find("\n", i)
+            if j == -1:
+                j = n
+            out.append(f'<span class="tok-com">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch in "'\"":
+            j = i + 1
+            while j < n and code[j] != ch:
+                j += 1
+            if j < n:
+                j += 1
+            out.append(f'<span class="tok-str">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if ch.isalpha() or ch == "_":
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] in "_-./"):
+                j += 1
+            word = code[i:j]
+            if word in SHELL_WORDS:
+                out.append(f'<span class="tok-kw">{esc(word)}</span>')
+            else:
+                out.append(esc(word))
+            i = j
+            continue
+        out.append(esc(ch))
+        i += 1
+    return "".join(out)
+
+
+def highlight(code: str, lang: str) -> str:
+    lang = lang.lower()
+    if lang in {"scala", "java", "groovy", "gradle", "kotlin", "output"}:
+        return _highlight_c_like(code)
+    if lang == "sql":
+        return _highlight_sql(code)
+    if lang in {"sh", "bash", "shell", "zsh"}:
+        return _highlight_shell(code)
+    return esc(code)
+
+
+# Block Markdown ----------------------------------------------------------
+
+HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+ID_RE = re.compile(r"^(.*?)\s*\{#([A-Za-z][A-Za-z0-9_-]*)\}\s*$")
+LIST_RE = re.compile(r"^( *)([-*+]|\d+\.)\s+(.*)$")
+HR_RE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
+TABLE_SEP_RE = re.compile(r"^:?-{3,}:?$")
+
+
+def slugify(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug or "section"
+
+
+def split_table_row(line: str) -> list[str]:
+    row = line.strip()
+    if row.startswith("|"):
+        row = row[1:]
+    if row.endswith("|"):
+        row = row[:-1]
+    return [cell.strip() for cell in row.split("|")]
+
+
+def table_alignments(line: str) -> list[str] | None:
+    if "|" not in line:
+        return None
+    aligns: list[str] = []
+    for cell in split_table_row(line):
+        compact = cell.replace(" ", "")
+        if not TABLE_SEP_RE.match(compact):
+            return None
+        if compact.startswith(":") and compact.endswith(":"):
+            aligns.append("center")
+        elif compact.endswith(":"):
+            aligns.append("right")
+        else:
+            aligns.append("left")
+    return aligns
+
+
+def is_table_start(lines: list[str], i: int) -> bool:
+    if i + 1 >= len(lines) or "|" not in lines[i]:
+        return False
+    aligns = table_alignments(lines[i + 1])
+    return aligns is not None and len(aligns) == len(split_table_row(lines[i]))
+
+
+class MarkdownRenderer:
+    def __init__(self, path: Path, lines: list[str]) -> None:
+        self.path = path
+        self.lines = lines
+        self.blocks: list[str] = []
+        self.ids: set[str] = set()
+        self.toc: list[tuple[str, str]] = []
+        self.prev_kind = ""
+
+    def error(self, lineno: int, message: str) -> BuildError:
+        return BuildError(f"{self.path.relative_to(ROOT)}:{lineno}: {message}")
+
+    def render_body(self, i: int) -> None:
+        lines = self.lines
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                i += 1
+                continue
+            if line.startswith("```"):
+                i = self.code_block(i)
+                continue
+            heading = HEADING_RE.match(line)
+            if heading:
+                if len(heading.group(1)) == 1:
+                    raise self.error(i + 1, "use only one # title at the top")
+                self.heading(len(heading.group(1)), heading.group(2), i + 1)
+                i += 1
+                continue
+            if is_table_start(lines, i):
+                i = self.table(i)
+                continue
+            if line.lstrip().startswith(">"):
+                i = self.blockquote(i)
+                continue
+            item = LIST_RE.match(line)
+            if item:
+                item_html, i = self.list_block(i, len(item.group(1)))
+                self.blocks.append(item_html)
+                self.prev_kind = "list"
+                continue
+            if HR_RE.match(line):
+                self.blocks.append("<hr>")
+                self.prev_kind = "hr"
+                i += 1
+                continue
+            i = self.paragraph(i)
+
+    def heading(self, level: int, content: str, lineno: int) -> None:
+        explicit = None
+        match = ID_RE.match(content)
+        if match:
+            content = match.group(1)
+            explicit = match.group(2)
+        content_html, content_plain = render_inline(content)
+        anchor = explicit or slugify(content_plain)
+        if anchor in self.ids:
+            raise self.error(lineno, f"duplicate heading id {anchor!r}")
+        self.ids.add(anchor)
+        self.blocks.append(f'<h{level} id="{attr(anchor)}">{content_html}</h{level}>')
+        self.prev_kind = "heading"
+        if level == 2:
+            self.toc.append((anchor, content_plain))
+
+    def code_block(self, i: int) -> int:
+        start = i + 1
+        info = self.lines[i][3:].strip()
+        i += 1
+        code_lines: list[str] = []
+        while i < len(self.lines) and not self.lines[i].startswith("```"):
+            code_lines.append(self.lines[i])
+            i += 1
+        if i >= len(self.lines):
+            raise self.error(start, "unclosed code fence")
+        i += 1
+        lang = ""
+        source = None
+        for part in info.split():
+            if part.startswith("source="):
+                source = part[len("source="):]
+            elif not lang:
+                lang = part
+            else:
+                raise self.error(start, f"unexpected code fence option {part!r}")
+        code = "\n".join(code_lines)
+        attrs = ' class="code"'
+        if source:
+            attrs += f' data-source="{attr(source)}"'
+        self.blocks.append(f"<pre{attrs}><code>{highlight(code, lang)}</code></pre>")
+        self.prev_kind = "code"
+        return i
+
+    def paragraph(self, i: int) -> int:
+        lines = self.lines
+        parts: list[str] = []
+        while i < len(lines) and lines[i].strip():
+            if lines[i].startswith("```") or HEADING_RE.match(lines[i]):
+                break
+            if LIST_RE.match(lines[i]) or lines[i].lstrip().startswith(">"):
+                break
+            if is_table_start(lines, i) or HR_RE.match(lines[i]):
+                break
+            parts.append(lines[i].strip())
+            i += 1
+        text_html, _ = render_inline(" ".join(parts))
+        classes: list[str] = []
+        if not self.blocks:
+            classes.append("doc-intro")
+        elif self.prev_kind == "code":
+            classes.append("between")
+        elif self.prev_kind == "table":
+            classes.append("note")
+        cls = f' class="{" ".join(classes)}"' if classes else ""
+        self.blocks.append(f"<p{cls}>{text_html}</p>")
+        self.prev_kind = "paragraph"
+        return i
+
+    def list_block(self, i: int, indent: int) -> tuple[str, int]:
+        lines = self.lines
+        first = LIST_RE.match(lines[i])
+        assert first is not None
+        ordered = first.group(2).endswith(".")
+        items: list[str] = []
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                j = i + 1
+                while j < len(lines) and not lines[j].strip():
+                    j += 1
+                if j >= len(lines):
+                    break
+                following = lines[j]
+                follow_indent = len(following) - len(following.lstrip(" "))
+                match = LIST_RE.match(following)
+                if follow_indent > indent or (
+                    match and len(match.group(1)) == indent and match.group(2).endswith(".") == ordered
+                ):
+                    i = j
+                    continue
+                break
+            match = LIST_RE.match(line)
+            if not match:
+                break
+            item_indent = len(match.group(1))
+            if item_indent != indent or match.group(2).endswith(".") != ordered:
+                break
+            i += 1
+            text_parts = [match.group(3).strip()]
+            nested: list[str] = []
+            while i < len(lines):
+                nxt = lines[i]
+                if not nxt.strip():
+                    j = i + 1
+                    while j < len(lines) and not lines[j].strip():
+                        j += 1
+                    if j < len(lines):
+                        following = lines[j]
+                        follow_indent = len(following) - len(following.lstrip(" "))
+                        if follow_indent > indent:
+                            i = j
+                            continue
+                    break
+                sub = LIST_RE.match(nxt)
+                nxt_indent = len(nxt) - len(nxt.lstrip(" "))
+                if sub and len(sub.group(1)) == indent:
+                    break
+                if nxt_indent > indent:
+                    if sub:
+                        sub_html, i = self.list_block(i, len(sub.group(1)))
+                        nested.append(sub_html)
+                    else:
+                        text_parts.append(nxt.strip())
+                        i += 1
+                    continue
+                if not sub:
+                    text_parts.append(nxt.strip())
+                    i += 1
+                    continue
+                break
+            text_html, _ = render_inline(" ".join(text_parts))
+            item_html = f"<li>{text_html}"
+            for block in nested:
+                item_html += "\n" + block
+            item_html += "</li>"
+            items.append(item_html)
+        tag = "ol" if ordered else "ul"
+        return f'<{tag} class="list">\n' + "\n".join(items) + f"\n</{tag}>", i
+
+    def blockquote(self, i: int) -> int:
+        lines = self.lines
+        quoted: list[str] = []
+        while i < len(lines) and lines[i].lstrip().startswith(">"):
+            line = lines[i].lstrip()[1:]
+            if line.startswith(" "):
+                line = line[1:]
+            quoted.append(line)
+            i += 1
+        paragraphs: list[str] = []
+        buf: list[str] = []
+        for line in quoted + [""]:
+            if line.strip():
+                buf.append(line.strip())
+            elif buf:
+                text_html, _ = render_inline(" ".join(buf))
+                paragraphs.append(f"<p>{text_html}</p>")
+                buf = []
+        self.blocks.append("<blockquote>\n" + "\n".join(paragraphs) + "\n</blockquote>")
+        self.prev_kind = "blockquote"
+        return i
+
+    def table(self, i: int) -> int:
+        lines = self.lines
+        header = split_table_row(lines[i])
+        aligns = table_alignments(lines[i + 1])
+        assert aligns is not None
+        i += 2
+        rows: list[list[str]] = []
+        while i < len(lines) and lines[i].strip() and "|" in lines[i]:
+            cells = split_table_row(lines[i])
+            if len(cells) != len(header):
+                raise self.error(i + 1, f"table row has {len(cells)} cells; expected {len(header)}")
+            rows.append(cells)
+            i += 1
+
+        def classes(align: str) -> str:
+            if align == "right":
+                return ' class="num"'
+            if align == "center":
+                return ' class="center"'
+            return ""
+
+        out = ['<div class="table-wrap">', '  <table class="scores">']
+        if any("duckdb" in render_inline(cell)[1].lower() for cell in header):
+            out.append('    <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>')
+        out.extend(["    <thead>", "      <tr>"])
+        for cell, align in zip(header, aligns):
+            cell_html, _ = render_inline(cell)
+            out.append(f'        <th scope="col"{classes(align)}>{cell_html}</th>')
+        out.extend(["      </tr>", "    </thead>", "    <tbody>"])
+        rows_col = next(
+            (idx for idx, cell in enumerate(header) if render_inline(cell)[1].strip().lower() == "rows"),
+            None,
+        )
+        for cells in rows:
+            out.append("      <tr>")
+            for idx, (cell, align) in enumerate(zip(cells, aligns)):
+                cell_html, cell_plain = render_inline(cell)
+                plain = cell_plain.strip()
+                if plain.endswith(" faster") and "×" in plain:
+                    cell_html = f'<span class="good">{cell_html}</span>'
+                elif plain.endswith(" slower") and "×" in plain:
+                    cell_html = f'<span class="bad">{cell_html}</span>'
+                attrs = classes(align)
+                if idx == 0 and rows_col is not None:
+                    rows_plain = render_inline(cells[rows_col])[1]
+                    attrs += f' data-rows="{attr(rows_plain)}"'
+                out.append(f"        <td{attrs}>{cell_html}</td>")
+            out.append("      </tr>")
+        out.extend(["    </tbody>", "  </table>", "</div>"])
+        self.blocks.append("\n".join(out))
+        self.prev_kind = "table"
+        return i
+
+
+def parse_source(info: PageInfo) -> ParsedPage:
+    path = CONTENT / f"{info.slug}.md"
+    if not path.exists():
+        raise BuildError(f"missing content source: {path.relative_to(ROOT)}")
+    lines = path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    match = re.match(r"^#\s+(.*?)\s*$", lines[i]) if i < len(lines) else None
+    if not match:
+        raise BuildError(f"{path.relative_to(ROOT)}:{i + 1}: expected a # title as the first block")
+    title_html, title_plain = render_inline(match.group(1))
+    renderer = MarkdownRenderer(path, lines)
+    renderer.render_body(i + 1)
+    return ParsedPage(
+        title_html=title_html,
+        title_plain=title_plain,
+        body="\n\n".join(renderer.blocks),
+        toc=renderer.toc,
+        ids=renderer.ids,
+    )
+
+
+# Page template -----------------------------------------------------------
+
+def page_href(info: PageInfo) -> str:
+    return f"{info.slug}.html"
+
+
+def render_page(
+    info: PageInfo,
+    parsed: ParsedPage,
+    pages: list[PageInfo],
+    body: str,
+    toc: list[tuple[str, str]],
+) -> str:
+    page_title = f"{parsed.title_plain} — {'Scarlet' if info.slug == 'index' else 'Scarlet docs'}"
+    lines: list[str] = [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>{esc(page_title)}</title>",
+        f'  <meta name="description" content="{attr(info.description)}">',
+        '  <link rel="icon" href="../favicon.svg" type="image/svg+xml">',
+        '  <link rel="stylesheet" href="../style.css">',
+        "</head>",
+        '<body id="top">',
+        '  <a class="skip" href="#main">Skip to content</a>',
+        "",
+        '  <div class="page">',
+        '    <header class="header">',
+        '      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>',
+        '      <div class="header__right">',
+        '        <p class="tagline">A columnar query engine for the JVM</p>',
+        '        <nav class="topnav" aria-label="Primary">',
+        '          <a href="index.html">Docs</a>',
+        '          <span aria-hidden="true">&middot;</span>',
+        f'          <a href="{GITHUB_URL}">GitHub</a>',
+        "        </nav>",
+        "      </div>",
+        "    </header>",
+        "",
+        '    <div class="layout">',
+        '      <main id="main">',
+    ]
+    if info.slug != "index":
+        lines.append(
+            f'        <p class="breadcrumb"><a href="index.html">Docs</a> / {esc(parsed.title_plain)}</p>'
+        )
+    lines.append(f'        <h1 class="doc-title">{parsed.title_html}</h1>')
+    if body:
+        in_pre = False
+        for line in body.split("\n"):
+            if in_pre:
+                lines.append(line)
+                if "</pre>" in line:
+                    in_pre = False
+            elif line.startswith("<pre"):
+                in_pre = "</pre>" not in line
+                lines.append("        " + line)
+            else:
+                lines.append("        " + line if line else "")
+    lines.extend(["", '        <nav class="doc-nav" aria-label="Docs pages">'])
+
+    idx = next(i for i, page in enumerate(pages) if page.slug == info.slug)
+    prev_page = pages[idx - 1] if idx > 0 else None
+    next_page = pages[idx + 1] if idx + 1 < len(pages) else (pages[0] if len(pages) > 1 else None)
+    if prev_page is not None:
+        lines.append(f'          <span><a href="{page_href(prev_page)}">&larr; {esc(prev_page.rail)}</a></span>')
+    else:
+        lines.append("          <span></span>")
+    if next_page is not None:
+        lines.append(f'          <span><a href="{page_href(next_page)}">{esc(next_page.rail)} &rarr;</a></span>')
+    else:
+        lines.append("          <span></span>")
+    lines.extend(["        </nav>", "      </main>", "", '      <aside class="rail" aria-label="Documentation">'])
+    lines.extend([
+        '        <section class="rail__block">',
+        "          <h2>Documentation</h2>",
+        "          <ul>",
+    ])
+    for page in pages:
+        lines.append(f'            <li><a href="{page_href(page)}">{esc(page.rail)}</a></li>')
+    lines.extend([
+        f'            <li><a href="{GITHUB_URL}">Source on GitHub</a></li>',
+        "          </ul>",
+        "        </section>",
+        '        <section class="rail__block">',
+        "          <h2>On this page</h2>",
+        "          <ul>",
+    ])
+    for anchor, label in toc:
+        lines.append(f'            <li><a href="#{attr(anchor)}">{esc(label)}</a></li>')
+    lines.extend([
+        "          </ul>",
+        "        </section>",
+        "      </aside>",
+        "    </div>",
+        "",
+        f'    <footer class="footer">{FOOTER}</footer>',
+        "  </div>",
+        "</body>",
+        "</html>",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def build_all() -> dict[Path, str]:
+    pages = load_manifest()
+    parsed = {info.slug: parse_source(info) for info in pages}
+    outputs: dict[Path, str] = {}
+    for info in pages:
+        current = parsed[info.slug]
+        body = current.body
+        toc = list(current.toc)
+        ids = set(current.ids)
+        if info.slug == "index":
+            items: list[str] = []
+            for other in pages:
+                if other.slug == info.slug:
+                    continue
+                other_parsed = parsed[other.slug]
+                if other.slug in ids:
+                    raise BuildError(
+                        f"content/{info.slug}.md: heading id {other.slug!r} collides with a docs home entry"
+                    )
+                ids.add(other.slug)
+                toc.append((other.slug, other_parsed.title_plain))
+                items.append(
+                    f'<li>\n<h2 id="{attr(other.slug)}"><a href="{page_href(other)}">{other_parsed.title_html}</a></h2>\n'
+                    f"<p>{esc(other.description)}</p>\n</li>"
+                )
+            index_html = '<ul class="doc-index">\n' + "\n".join(items) + "\n</ul>"
+            body = f"{body}\n\n{index_html}" if body else index_html
+        outputs[DOCS / f"{info.slug}.html"] = render_page(info, current, pages, body, toc)
+    return outputs
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="verify docs/*.html matches a fresh build")
+    args = parser.parse_args()
+    try:
+        outputs = build_all()
+    except BuildError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.check:
+        stale: list[str] = []
+        for path, content in outputs.items():
+            if not path.exists() or path.read_text(encoding="utf-8") != content:
+                stale.append(str(path.relative_to(ROOT)))
+        if stale:
+            for name in stale:
+                print(f"error: {name} is out of date with Markdown sources", file=sys.stderr)
+            print("run: make build", file=sys.stderr)
+            return 1
+        print(f"ok: {len(outputs)} generated pages up to date")
+        return 0
+    for path, content in outputs.items():
+        with path.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content)
+    print(f"built: {len(outputs)} pages")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

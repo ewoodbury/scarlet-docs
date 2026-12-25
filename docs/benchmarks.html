@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Benchmarks — Scarlet docs</title>
-  <meta name="description" content="Scarlet documentation.">
+  <meta name="description" content="Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -31,74 +31,86 @@
         <p class="doc-intro">These are recorded cross-engine comparisons against DuckDB 2.0.0, not a CI gate. Wins and losses are both listed.</p>
 
         <h2 id="results">Cross-engine results</h2>
+
         <div class="table-wrap">
-        <table class="scores">
-          <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>
-          <thead>
-            <tr>
-              <th scope="col">Query</th>
-              <th scope="col" class="num">Rows</th>
-              <th scope="col" class="num">DuckDB <span class="db-version">2.0.0</span></th>
-              <th scope="col" class="num">Scarlet</th>
-              <th scope="col" class="num">Ratio</th>
-            </tr>
-          </thead>
-          <tbody>
+          <table class="scores">
+            <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>
+            <thead>
+              <tr>
+                <th scope="col">Query</th>
+                <th scope="col" class="num">Rows</th>
+                <th scope="col" class="num">DuckDB 2.0.0</th>
+                <th scope="col" class="num">Scarlet</th>
+                <th scope="col" class="num">Ratio</th>
+              </tr>
+            </thead>
+            <tbody>
               <tr>
                 <td data-rows="1e6">filter + count</td>
+                <td class="num">1e6</td>
                 <td class="num">0.935 ms</td>
                 <td class="num">0.730 ms</td>
                 <td class="num"><span class="good">1.28× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e6">filter + sort</td>
+                <td class="num">1e6</td>
                 <td class="num">70.981 ms</td>
                 <td class="num">7.122 ms</td>
                 <td class="num"><span class="good">9.97× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e6">filter + distinct</td>
+                <td class="num">1e6</td>
                 <td class="num">1.293 ms</td>
                 <td class="num">5.396 ms</td>
                 <td class="num"><span class="bad">4.17× slower</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + count</td>
+                <td class="num">1e7</td>
                 <td class="num">7.007 ms</td>
                 <td class="num">6.219 ms</td>
                 <td class="num"><span class="good">1.13× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + join</td>
+                <td class="num">1e7</td>
                 <td class="num">35.801 ms</td>
                 <td class="num">6.101 ms</td>
                 <td class="num"><span class="good">5.87× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + sort</td>
+                <td class="num">1e7</td>
                 <td class="num">687.435 ms</td>
                 <td class="num">70.678 ms</td>
                 <td class="num"><span class="good">9.73× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + distinct</td>
+                <td class="num">1e7</td>
                 <td class="num">9.731 ms</td>
                 <td class="num">62.245 ms</td>
                 <td class="num"><span class="bad">6.40× slower</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + topn</td>
+                <td class="num">1e7</td>
                 <td class="num">9.599 ms</td>
                 <td class="num">48.938 ms</td>
                 <td class="num"><span class="bad">5.10× slower</span></td>
               </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
         </div>
+
         <p class="note">Recorded 2026-11-17 on <code>sjc-gpu-01</code>, commit <code>22e90dc</code>, OpenJDK 21.0.13, 4 threads, spill on at a 64 MiB budget. DuckDB 2.0.0 in memory, five processes per size. Full protocol: <a href="https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md">docs/CROSS-ENGINE.md</a>.</p>
 
         <h2 id="reading">Reading the numbers</h2>
+
         <p>Times are milliseconds; lower is better. The ratio compares the two medians from one pinned run, and nothing is averaged across runs. Each row is one query on one input size.</p>
+
         <p>The full twelve-query board, checksums, allocation columns, and protocol are in <code>docs/CROSS-ENGINE.md</code> in the repository.</p>
 
         <nav class="doc-nav" aria-label="Docs pages">
