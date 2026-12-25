@@ -28,7 +28,7 @@
       <main id="main">
         <p class="breadcrumb"><a href="index.html">Docs</a> / Java</p>
         <h1 class="doc-title">Java</h1>
-        <p class="doc-intro">Scarlet targets the JVM and exposes Java-visible static entry points for wide collections and SQL. Java 17 or newer is required, the same as for Scala callers.</p>
+        <p class="doc-intro">Scarlet targets the JVM and exposes Java-visible entry points for tables and SQL. Java 17 or newer is required, the same as for Scala callers.</p>
 
         <h2 id="setup">Setup</h2>
 
@@ -52,58 +52,52 @@
 
         <h2 id="program">Java program</h2>
 
-        <p>Save this as <code>Totals.java</code>. It builds a wide table from typed columns, runs one SQL statement, and prints the resulting rows:</p>
+        <p>Save this as <code>Totals.java</code>. It builds a table from typed columns, runs one SQL statement, and prints the resulting rows:</p>
 
-        <pre class="code" data-source="examples/Totals.java"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">DistCollection</span>;
-<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideInput</span>;
-<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideRow</span>;
-<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.<span class="tok-typ">Sql</span>;
-<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.<span class="tok-typ">SqlResult</span>;
-<span class="tok-kw">import</span> java.util.<span class="tok-typ">List</span>;
+        <pre class="code" data-source="examples/Totals.java"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.<span class="tok-typ">Row</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.<span class="tok-typ">Table</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">QueryResult</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">Sql</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">Arrays</span>;
 <span class="tok-kw">import</span> java.util.<span class="tok-typ">Map</span>;
-<span class="tok-kw">import</span> scala.collection.immutable.<span class="tok-typ">Vector</span>;
-<span class="tok-kw">import</span> scala.jdk.javaapi.<span class="tok-typ">CollectionConverters</span>;
 
 <span class="tok-kw">public</span> <span class="tok-kw">class</span> <span class="tok-typ">Totals</span> {
   <span class="tok-kw">public</span> <span class="tok-kw">static</span> <span class="tok-kw">void</span> main(<span class="tok-typ">String</span>[] args) {
-    <span class="tok-typ">Vector</span>&lt;<span class="tok-typ">WideInput</span>&gt; columns = <span class="tok-typ">Vector</span>.from(<span class="tok-typ">CollectionConverters</span>.asScala(<span class="tok-typ">List</span>.of(
-      <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">"customer"</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}),
-      <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">"amount"</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
-    )));
+    <span class="tok-typ">Table</span> orders = <span class="tok-typ">Table</span>.builder()
+        .int32(<span class="tok-str">"customer"</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>})
+        .int64(<span class="tok-str">"amount"</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
+        .build();
 
-    <span class="tok-typ">DistCollection</span>&lt;<span class="tok-typ">WideRow</span>&gt; orders = <span class="tok-typ">DistCollection</span>.ofColumns(columns, <span class="tok-num">2</span>);
-
-    scala.collection.immutable.<span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">DistCollection</span>&lt;<span class="tok-typ">WideRow</span>&gt;&gt; tables =
-      scala.collection.immutable.<span class="tok-typ">Map</span>.from(
-        <span class="tok-typ">CollectionConverters</span>.asScala(<span class="tok-typ">Map</span>.of(<span class="tok-str">"orders"</span>, orders))
-      );
-
-    <span class="tok-typ">SqlResult</span> result = <span class="tok-typ">Sql</span>.run(
-      <span class="tok-str">"select customer, sum(amount) as total from orders group by customer"</span>,
-      tables
+    <span class="tok-typ">QueryResult</span> result = <span class="tok-typ">Sql</span>.run(
+        <span class="tok-str">"select customer, sum(amount) as total from orders group by customer order by customer"</span>,
+        <span class="tok-typ">Map</span>.of(<span class="tok-str">"orders"</span>, orders)
     );
 
-    <span class="tok-kw">if</span> (result <span class="tok-kw">instanceof</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Rows</span> rows) {
-      <span class="tok-kw">for</span> (<span class="tok-typ">WideRow</span> row : <span class="tok-typ">CollectionConverters</span>.asJava(rows.rows().collect())) {
-        <span class="tok-typ">System</span>.out.println(row.cells());
+    <span class="tok-kw">if</span> (result.isScalar()) {
+      <span class="tok-typ">System</span>.out.println(result.scalarValue());
+    } <span class="tok-kw">else</span> {
+      <span class="tok-kw">for</span> (<span class="tok-typ">Row</span> row : result.rows()) {
+        <span class="tok-typ">System</span>.out.println(<span class="tok-typ">Arrays</span>.toString(row.values()));
       }
-    } <span class="tok-kw">else</span> <span class="tok-kw">if</span> (result <span class="tok-kw">instanceof</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Value</span> value) {
-      <span class="tok-typ">System</span>.out.println(value.result());
     }
   }
 }</code></pre>
 
         <h2 id="output">Output</h2>
 
-        <pre class="code"><code><span class="tok-typ">Vector</span>(<span class="tok-typ">Int32</span>(<span class="tok-num">1</span>), <span class="tok-typ">Int64</span>(<span class="tok-num">55</span>))
-<span class="tok-typ">Vector</span>(<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>), <span class="tok-typ">Int64</span>(<span class="tok-num">100</span>))
-<span class="tok-typ">Vector</span>(<span class="tok-typ">Int32</span>(<span class="tok-num">3</span>), <span class="tok-typ">Int64</span>(<span class="tok-num">5</span>))</code></pre>
+        <pre class="code"><code>[<span class="tok-num">1</span>, <span class="tok-num">55</span>]
+[<span class="tok-num">2</span>, <span class="tok-num">100</span>]
+[<span class="tok-num">3</span>, <span class="tok-num">5</span>]</code></pre>
 
-        <p class="between">The Java example goes through the same planner and columnar execution path as the Scala and SQL examples. <code>DistCollection.ofColumns</code>, <code>WideInput.ints</code> / <code>longs</code>, and <code>Sql.run</code> are static methods on the public JVM classes, so the call site uses no Scala syntax.</p>
+        <p class="between">The Java entry points are in <code>com.ewoodbury.scarlet.javaapi</code>. <code>Table.builder</code> builds a table, <code>Sql.run</code> runs a statement, and <code>QueryResult</code> holds the rows. The <a href="api-java.html">Java API Guide</a> documents the full Java surface; the <a href="sql.html">SQL guide</a> covers the statements.</p>
+
+        <h2 id="engines">Engines</h2>
+
+        <p><code>Engine.create()</code> makes an isolated engine that owns its runtime. Use it with <code>try</code>-with-resources; <code>close</code> is idempotent and an action after <code>close</code> fails. <code>Sql.run</code> without an engine uses the process-wide execution service. See <a href="api-java.html#engine">javaapi</a>.</p>
 
         <nav class="doc-nav" aria-label="Docs pages">
           <span><a href="sql.html">&larr; SQL</a></span>
-          <span><a href="index.html">About &rarr;</a></span>
+          <span><a href="api-dataset.html">api &rarr;</a></span>
         </nav>
       </main>
 
@@ -135,6 +129,17 @@
             <li><a href="execution.html">Execution</a></li>
             <li><a href="sql.html">SQL</a></li>
             <li><a href="java.html">Java</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>API Guide</h2>
+          <ul>
+            <li><a href="api-dataset.html">api</a></li>
+            <li><a href="api-sql.html">sql</a></li>
+            <li><a href="api-io.html">io and parquet</a></li>
+            <li><a href="api-core.html">core</a></li>
+            <li><a href="api-java.html">javaapi</a></li>
+            <li><a href="api-java-io.html">javaapi I/O</a></li>
             <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
           </ul>
         </section>
@@ -144,6 +149,7 @@
             <li><a href="#setup">Setup</a></li>
             <li><a href="#program">Java program</a></li>
             <li><a href="#output">Output</a></li>
+            <li><a href="#engines">Engines</a></li>
           </ul>
         </section>
       </aside>
