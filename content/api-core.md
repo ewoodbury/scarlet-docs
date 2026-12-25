@@ -1,4 +1,4 @@
-# API: `com.ewoodbury.scarlet.core`
+# `com.ewoodbury.scarlet.core`
 
 Types the other packages build on. See [Types and nulls](types.html) for the data model.
 

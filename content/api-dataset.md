@@ -1,4 +1,4 @@
-# API: `com.ewoodbury.scarlet.api`
+# `com.ewoodbury.scarlet.api`
 
 The core Scala API. See the [User Guide](guide.html) for concepts and examples.
 

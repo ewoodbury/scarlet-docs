@@ -1,4 +1,4 @@
-# API: `javaapi.sql`, `javaapi.io`, `javaapi.parquet`
+# `javaapi.sql`, `javaapi.io`, `javaapi.parquet`
 
 Java SQL, I/O, and Parquet entry points. See the [SQL guide](sql.html) and the [I/O guide](io.html) for statements and formats.
 

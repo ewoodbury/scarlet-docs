@@ -1,4 +1,4 @@
-# API: `com.ewoodbury.scarlet.io` and `com.ewoodbury.scarlet.parquet`
+# `com.ewoodbury.scarlet.io` and `com.ewoodbury.scarlet.parquet`
 
 Readers and writers. See the [I/O and Parquet guide](io.html) for examples.
 
