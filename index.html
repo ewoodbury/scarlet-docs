@@ -13,9 +13,7 @@
 
   <div class="page">
     <header class="header">
-      <h1 class="title">
-        <a href="index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a>
-      </h1>
+      <h1 class="title"><a href="index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></h1>
       <div class="header__right">
         <p class="tagline">A columnar query engine for the JVM</p>
         <nav class="topnav" aria-label="Primary">
@@ -31,111 +29,184 @@
         <p class="intro">Scarlet is a single-node data processing engine written in Scala 3. It has lazy, immutable collections, shuffle-based wide operations, vectorized column kernels, and SQL over the same plans.</p>
 
         <h2 id="example">Example</h2>
-        <pre class="code"><code><span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>(
-  <span class="tok-typ">Seq</span>(<span class="tok-str">&quot;ada&quot;</span> -&gt; <span class="tok-num">40</span>, <span class="tok-str">&quot;ada&quot;</span> -&gt; <span class="tok-num">15</span>, <span class="tok-str">&quot;grace&quot;</span> -&gt; <span class="tok-num">20</span>, <span class="tok-str">&quot;grace&quot;</span> -&gt; <span class="tok-num">80</span>, <span class="tok-str">&quot;linus&quot;</span> -&gt; <span class="tok-num">5</span>),
-  numPartitions = <span class="tok-num">2</span>
-)
 
-<span class="tok-kw">val</span> totals = orders
-  .filter { <span class="tok-kw">case</span> (_, amount) =&gt; amount &gt;= <span class="tok-num">10</span> }
-  .map { <span class="tok-kw">case</span> (customer, amount) =&gt; customer -&gt; amount.toLong }
-  .reduceByKey(_ + _)
+        <pre class="code" data-source="examples/Totals.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">Dataset</span>
 
-totals.collect() <span class="tok-com">// Seq(&quot;ada&quot; -&gt; 55L, &quot;grace&quot; -&gt; 100L)</span></code></pre>
+<span class="tok-kw">object</span> <span class="tok-typ">Totals</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.from(
+      <span class="tok-typ">Seq</span>(<span class="tok-str">"ada"</span> -&gt; <span class="tok-num">40</span>, <span class="tok-str">"ada"</span> -&gt; <span class="tok-num">15</span>, <span class="tok-str">"grace"</span> -&gt; <span class="tok-num">20</span>, <span class="tok-str">"grace"</span> -&gt; <span class="tok-num">80</span>, <span class="tok-str">"linus"</span> -&gt; <span class="tok-num">5</span>),
+    )
+
+    <span class="tok-kw">val</span> totals = orders
+      .filter { <span class="tok-kw">case</span> (_, amount) =&gt; amount &gt;= <span class="tok-num">10</span> }
+      .map { <span class="tok-kw">case</span> (customer, amount) =&gt; customer -&gt; amount.toLong }
+      .reduceByKey(_ + _)
+      .sortBy(_._1)
+
+    totals.collect().foreach { <span class="tok-kw">case</span> (customer, total) =&gt; println(s<span class="tok-str">"$customer: $total"</span>) }</code></pre>
+
         <p class="between">The SQL frontend builds the same plans from wide collections:</p>
-        <pre class="code"><code><span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>.ofColumns(
-  <span class="tok-typ">Vector</span>(
-    <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
-    <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
-  ),
-  <span class="tok-num">2</span>
-)
 
-<span class="tok-typ">Sql</span>.run(
-  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
-  <span class="tok-typ">Map</span>(<span class="tok-str">&quot;orders&quot;</span> -&gt; orders)
-)</code></pre>
+        <pre class="code" data-source="examples/SqlTotals.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.{<span class="tok-typ">Column</span>, <span class="tok-typ">Dataset</span>}
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">Row</span>
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">QueryResult</span>, <span class="tok-typ">Sql</span>}
+
+<span class="tok-kw">object</span> <span class="tok-typ">SqlTotals</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.fromColumns(
+      <span class="tok-typ">Vector</span>(
+        <span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+        <span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>)),
+      ),
+    )
+    <span class="tok-kw">val</span> tables = <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders)
+
+    <span class="tok-typ">Sql</span>.run(
+      <span class="tok-str">"select customer, sum(amount) as total from orders group by customer order by customer"</span>,
+      tables,
+    ) <span class="tok-kw">match</span>
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells.mkString(<span class="tok-str">" "</span>)))
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(total)
+
+    <span class="tok-typ">Sql</span>.run(<span class="tok-str">"select count(*) from orders"</span>, tables) <span class="tok-kw">match</span>
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(s<span class="tok-str">"count: $total"</span>)
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Rows</span>(_) =&gt; println(<span class="tok-str">"unexpected rows"</span>)</code></pre>
 
         <p class="between">Java 17+ uses the same wide and SQL APIs through static JVM entry points. Artifact: <code>com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT</code> (build from source for now):</p>
-        <pre class="code"><code><span class="tok-typ">Vector</span>&lt;<span class="tok-typ">WideInput</span>&gt; columns = <span class="tok-typ">Vector</span>.from(<span class="tok-typ">CollectionConverters</span>.asScala(<span class="tok-typ">List</span>.of(
-  <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">&quot;customer&quot;</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}),
-  <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">&quot;amount&quot;</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
-)));
 
-<span class="tok-typ">DistCollection</span>&lt;<span class="tok-typ">WideRow</span>&gt; orders = <span class="tok-typ">DistCollection</span>.ofColumns(columns, <span class="tok-num">2</span>);
+        <pre class="code" data-source="examples/Totals.java"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.<span class="tok-typ">Row</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.<span class="tok-typ">Table</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">QueryResult</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">Sql</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">Arrays</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">Map</span>;
 
-<span class="tok-typ">SqlResult</span> result = <span class="tok-typ">Sql</span>.run(
-  <span class="tok-str">&quot;select customer, sum(amount) as total from orders group by customer&quot;</span>,
-  scala.collection.immutable.<span class="tok-typ">Map</span>.from(
-    <span class="tok-typ">CollectionConverters</span>.asScala(java.util.<span class="tok-typ">Map</span>.of(<span class="tok-str">&quot;orders&quot;</span>, orders))
-  )
-);</code></pre>
-        <p class="note">Complete class, Maven and Gradle setup, and output: <a href="docs/java.html">docs/java</a>.</p>
+<span class="tok-kw">public</span> <span class="tok-kw">class</span> <span class="tok-typ">Totals</span> {
+  <span class="tok-kw">public</span> <span class="tok-kw">static</span> <span class="tok-kw">void</span> main(<span class="tok-typ">String</span>[] args) {
+    <span class="tok-typ">Table</span> orders = <span class="tok-typ">Table</span>.builder()
+        .int32(<span class="tok-str">"customer"</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>})
+        .int64(<span class="tok-str">"amount"</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
+        .build();
+
+    <span class="tok-typ">QueryResult</span> result = <span class="tok-typ">Sql</span>.run(
+        <span class="tok-str">"select customer, sum(amount) as total from orders group by customer order by customer"</span>,
+        <span class="tok-typ">Map</span>.of(<span class="tok-str">"orders"</span>, orders)
+    );
+
+    <span class="tok-kw">if</span> (result.isScalar()) {
+      <span class="tok-typ">System</span>.out.println(result.scalarValue());
+    } <span class="tok-kw">else</span> {
+      <span class="tok-kw">for</span> (<span class="tok-typ">Row</span> row : result.rows()) {
+        <span class="tok-typ">System</span>.out.println(<span class="tok-typ">Arrays</span>.toString(row.values()));
+      }
+    }
+  }
+}</code></pre>
+
+        <p class="between">Complete class, Maven and Gradle setup, and output: <a href="docs/java.html">docs/java</a>.</p>
 
         <h2 id="benchmarks">Benchmarks</h2>
+
         <div class="table-wrap">
-        <table class="scores">
-          <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>
-          <thead>
-            <tr>
-              <th scope="col">Query</th>
-              <th scope="col" class="num">Rows</th>
-              <th scope="col" class="num">DuckDB <span class="db-version">2.0.0</span></th>
-              <th scope="col" class="num">Scarlet</th>
-              <th scope="col" class="num">Ratio</th>
-            </tr>
-          </thead>
-          <tbody>
+          <table class="scores">
+            <caption class="visually-hidden">Selected Scarlet and DuckDB 2.0.0 timings</caption>
+            <thead>
+              <tr>
+                <th scope="col">Query</th>
+                <th scope="col" class="num">Rows</th>
+                <th scope="col" class="num">DuckDB 2.0.0</th>
+                <th scope="col" class="num">Scarlet</th>
+                <th scope="col" class="num">Ratio</th>
+              </tr>
+            </thead>
+            <tbody>
               <tr>
                 <td data-rows="1e6">filter + sort</td>
+                <td class="num">1e6</td>
                 <td class="num">70.981 ms</td>
                 <td class="num">7.122 ms</td>
                 <td class="num"><span class="good">9.97× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + sort</td>
+                <td class="num">1e7</td>
                 <td class="num">687.435 ms</td>
                 <td class="num">70.678 ms</td>
                 <td class="num"><span class="good">9.73× faster</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + distinct</td>
+                <td class="num">1e7</td>
                 <td class="num">9.731 ms</td>
                 <td class="num">62.245 ms</td>
                 <td class="num"><span class="bad">6.40× slower</span></td>
               </tr>
               <tr>
                 <td data-rows="1e7">filter + topn</td>
+                <td class="num">1e7</td>
                 <td class="num">9.599 ms</td>
                 <td class="num">48.938 ms</td>
                 <td class="num"><span class="bad">5.10× slower</span></td>
               </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
         </div>
+
         <p class="note">DuckDB 2.0.0, 4 threads, commit <code>22e90dc</code>, 17 Nov 2026. Full protocol: <a href="https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md">docs/CROSS-ENGINE.md</a>.</p>
 
         <h2 id="how">How it runs</h2>
+
         <ul class="list">
-          <li>Transformations build a lazy plan. Nothing runs until an action executes it.</li>
-          <li>Narrow filter and map chains fuse into vectorized kernels over 8,192-row batches. Wide operations exchange by key.</li>
-          <li>Plans the columnar path does not accept run on the row path. <code>explain()</code> reports the chosen path and any refusal.</li>
+        <li>Transformations build a lazy plan. Nothing runs until an action executes it.</li>
+        <li>Narrow filter and map chains fuse into vectorized kernels over 8,192-row batches. Wide operations exchange by key.</li>
+        <li>Plans the columnar path does not accept run on the row path. <code>explain()</code> reports the chosen path and any refusal.</li>
         </ul>
 
         <h2 id="get">Getting it</h2>
+
         <p>There is no Maven Central release yet. Build from source with <code>sbt publishLocal</code>, then add <code>"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"</code> to your build. Spill to disk is opt-in and off by default.</p>
       </main>
 
       <aside class="rail" aria-label="Page and project links">
         <section class="rail__block">
-          <h2>Documentation</h2>
+          <h2>Home</h2>
           <ul>
-            <li><a href="docs/index.html">Docs home</a></li>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="docs/index.html">About</a></li>
+            <li><a href="docs/benchmarks.html">Benchmarks</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>User Guide</h2>
+          <ul>
             <li><a href="docs/quickstart.html">Quickstart</a></li>
+            <li><a href="docs/guide.html">User Guide</a></li>
+            <li><a href="docs/datasets.html">Datasets and tables</a></li>
+            <li><a href="docs/transformations.html">Transformations</a></li>
+            <li><a href="docs/joins.html">Joins</a></li>
+            <li><a href="docs/types.html">Types and nulls</a></li>
+            <li><a href="docs/io.html">I/O and Parquet</a></li>
+            <li><a href="docs/performance.html">Performance</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>Reference</h2>
+          <ul>
             <li><a href="docs/execution.html">Execution</a></li>
             <li><a href="docs/sql.html">SQL</a></li>
             <li><a href="docs/java.html">Java</a></li>
-            <li><a href="docs/benchmarks.html">Cross-engine results</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>API Guide</h2>
+          <ul>
+            <li><a href="docs/api-dataset.html">api</a></li>
+            <li><a href="docs/api-sql.html">sql</a></li>
+            <li><a href="docs/api-io.html">io and parquet</a></li>
+            <li><a href="docs/api-core.html">core</a></li>
+            <li><a href="docs/api-java.html">javaapi</a></li>
+            <li><a href="docs/api-java-io.html">javaapi I/O</a></li>
             <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
           </ul>
         </section>

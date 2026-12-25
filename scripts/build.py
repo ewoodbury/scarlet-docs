@@ -35,6 +35,8 @@ class PageInfo:
     rail: str
     description: str
     section: str = "Documentation"
+    depth: int = 0
+    external_href: str | None = None
 
 
 @dataclass
@@ -59,13 +61,23 @@ def load_manifest() -> list[PageInfo]:
     seen: set[str] = set()
     section = "Documentation"
     for lineno, raw in enumerate(PAGES_FILE.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if line.startswith("## "):
-            section = line[3:].strip()
+        if raw.startswith("## "):
+            section = raw[3:].strip()
             if not section:
                 raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: empty section heading")
             continue
-        if not line or line.startswith("#"):
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        # Two leading spaces make the entry a subpage of the previous page.
+        depth = 1 if raw.startswith("  ") else 0
+        line = raw.strip()
+        if line.startswith("* "):
+            parts = [part.strip() for part in line[2:].split("|")]
+            if len(parts) != 2 or not all(parts):
+                raise BuildError(
+                    f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: expected * Label | href"
+                )
+            pages.append(PageInfo("", parts[0], "", section, depth, external_href=parts[1]))
             continue
         parts = [part.strip() for part in line.split("|")]
         if len(parts) != 3 or not all(parts):
@@ -77,9 +89,13 @@ def load_manifest() -> list[PageInfo]:
             raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: invalid slug {slug!r}")
         if slug in seen:
             raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: duplicate slug {slug!r}")
+        if depth and (not pages or pages[-1].depth or pages[-1].external_href):
+            raise BuildError(
+                f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: subpage has no parent page"
+            )
         seen.add(slug)
-        pages.append(PageInfo(slug, rail, description, section))
-    if not pages:
+        pages.append(PageInfo(slug, rail, description, section, depth))
+    if not any(page.slug for page in pages):
         raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}: no pages listed")
     return pages
 
@@ -721,8 +737,18 @@ def render_page(
     pages: list[PageInfo],
     body: str,
     toc: list[tuple[str, str]],
+    home: bool = False,
 ) -> str:
-    page_title = f"{parsed.title_plain} — {'Scarlet' if info.slug == 'index' else 'Scarlet docs'}"
+    if home:
+        page_title = "Scarlet — a columnar query engine for the JVM"
+        prefix = ""
+        docs_href = "docs/index.html"
+        title_tag = "h1"
+    else:
+        page_title = f"{parsed.title_plain} — {'Scarlet' if info.slug == 'index' else 'Scarlet docs'}"
+        prefix = "../"
+        docs_href = "index.html"
+        title_tag = "p"
     lines: list[str] = [
         "<!doctype html>",
         '<html lang="en">',
@@ -731,19 +757,19 @@ def render_page(
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         f"  <title>{esc(page_title)}</title>",
         f'  <meta name="description" content="{attr(info.description)}">',
-        '  <link rel="icon" href="../favicon.svg" type="image/svg+xml">',
-        '  <link rel="stylesheet" href="../style.css">',
+        f'  <link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">',
+        f'  <link rel="stylesheet" href="{prefix}style.css">',
         "</head>",
         '<body id="top">',
         '  <a class="skip" href="#main">Skip to content</a>',
         "",
         '  <div class="page">',
         '    <header class="header">',
-        '      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>',
+        f'      <{title_tag} class="title"><a href="{prefix}index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></{title_tag}>',
         '      <div class="header__right">',
         '        <p class="tagline">A columnar query engine for the JVM</p>',
         '        <nav class="topnav" aria-label="Primary">',
-        '          <a href="index.html">Docs</a>',
+        f'          <a href="{docs_href}">Docs</a>',
         '          <span aria-hidden="true">&middot;</span>',
         f'          <a href="{GITHUB_URL}">GitHub</a>',
         "        </nav>",
@@ -753,11 +779,14 @@ def render_page(
         '    <div class="layout">',
         '      <main id="main">',
     ]
-    if info.slug != "index":
+    if home:
+        body = body.replace('<p class="doc-intro">', '<p class="intro">', 1)
+    elif info.slug != "index":
         lines.append(
             f'        <p class="breadcrumb"><a href="index.html">Docs</a> / {esc(parsed.title_plain)}</p>'
         )
-    lines.append(f'        <h1 class="doc-title">{parsed.title_html}</h1>')
+    if not home:
+        lines.append(f'        <h1 class="doc-title">{parsed.title_html}</h1>')
     if body:
         in_pre = False
         for line in body.split("\n"):
@@ -770,20 +799,24 @@ def render_page(
                 lines.append("        " + line)
             else:
                 lines.append("        " + line if line else "")
-    lines.extend(["", '        <nav class="doc-nav" aria-label="Docs pages">'])
+    if home:
+        lines.extend(["      </main>", "", '      <aside class="rail" aria-label="Page and project links">'])
+    else:
+        lines.extend(["", '        <nav class="doc-nav" aria-label="Docs pages">'])
 
-    idx = next(i for i, page in enumerate(pages) if page.slug == info.slug)
-    prev_page = pages[idx - 1] if idx > 0 else None
-    next_page = pages[idx + 1] if idx + 1 < len(pages) else (pages[0] if len(pages) > 1 else None)
-    if prev_page is not None:
-        lines.append(f'          <span><a href="{page_href(prev_page)}">&larr; {esc(prev_page.rail)}</a></span>')
-    else:
-        lines.append("          <span></span>")
-    if next_page is not None:
-        lines.append(f'          <span><a href="{page_href(next_page)}">{esc(next_page.rail)} &rarr;</a></span>')
-    else:
-        lines.append("          <span></span>")
-    lines.extend(["        </nav>", "      </main>", "", '      <aside class="rail" aria-label="Documentation">'])
+        real_pages = [page for page in pages if page.slug]
+        idx = next(i for i, page in enumerate(real_pages) if page.slug == info.slug)
+        prev_page = real_pages[idx - 1] if idx > 0 else None
+        next_page = real_pages[idx + 1] if idx + 1 < len(real_pages) else (real_pages[0] if len(real_pages) > 1 else None)
+        if prev_page is not None:
+            lines.append(f'          <span><a href="{page_href(prev_page)}">&larr; {esc(prev_page.rail)}</a></span>')
+        else:
+            lines.append("          <span></span>")
+        if next_page is not None:
+            lines.append(f'          <span><a href="{page_href(next_page)}">{esc(next_page.rail)} &rarr;</a></span>')
+        else:
+            lines.append("          <span></span>")
+        lines.extend(["        </nav>", "      </main>", "", '      <aside class="rail" aria-label="Documentation">'])
     groups: list[tuple[str, list[PageInfo]]] = []
     for page in pages:
         if not groups or groups[-1][0] != page.section:
@@ -795,8 +828,31 @@ def render_page(
             f"          <h2>{esc(name)}</h2>",
             "          <ul>",
         ])
-        for page in group_pages:
-            lines.append(f'            <li><a href="{page_href(page)}">{esc(page.rail)}</a></li>')
+        def rail_href(page: PageInfo) -> str:
+            if home:
+                if page.external_href:
+                    return "index.html" if page.external_href == "../index.html" else page.external_href
+                return f"docs/{page_href(page)}"
+            return page.external_href or page_href(page)
+
+        i = 0
+        while i < len(group_pages):
+            page = group_pages[i]
+            href = rail_href(page)
+            lines.append(f'            <li><a href="{attr(href)}">{esc(page.rail)}</a></li>')
+            children = []
+            while i + 1 < len(group_pages) and group_pages[i + 1].depth:
+                i += 1
+                children.append(group_pages[i])
+            if children:
+                lines[-1] = lines[-1][:-len("</li>")]
+                lines.append('              <ul class="rail__sub">')
+                for child in children:
+                    child_href = rail_href(child)
+                    lines.append(f'                <li><a href="{attr(child_href)}">{esc(child.rail)}</a></li>')
+                lines.append("              </ul>")
+                lines.append("            </li>")
+            i += 1
         if group_index == len(groups) - 1:
             lines.append(f'            <li><a href="{GITHUB_URL}">Source on GitHub</a></li>')
         lines.extend(["          </ul>", "        </section>"])
@@ -824,9 +880,11 @@ def render_page(
 
 def build_all() -> dict[Path, str]:
     pages = load_manifest()
-    parsed = {info.slug: parse_source(info) for info in pages}
+    parsed = {info.slug: parse_source(info) for info in pages if info.slug}
     outputs: dict[Path, str] = {}
     for info in pages:
+        if not info.slug:
+            continue
         current = parsed[info.slug]
         body = current.body
         toc = list(current.toc)
@@ -835,7 +893,7 @@ def build_all() -> dict[Path, str]:
             items: list[str] = []
             current_section = ""
             for other in pages:
-                if other.slug == info.slug:
+                if not other.slug or other.slug == info.slug:
                     continue
                 if other.section != current_section:
                     current_section = other.section
@@ -847,13 +905,23 @@ def build_all() -> dict[Path, str]:
                     )
                 ids.add(other.slug)
                 toc.append((other.slug, other_parsed.title_plain))
+                item_class = ' class="doc-index__sub"' if other.depth else ""
                 items.append(
-                    f'<li>\n<h2 id="{attr(other.slug)}"><a href="{page_href(other)}">{other_parsed.title_html}</a></h2>\n'
+                    f'<li{item_class}>\n<h2 id="{attr(other.slug)}"><a href="{page_href(other)}">{other_parsed.title_html}</a></h2>\n'
                     f"<p>{esc(other.description)}</p>\n</li>"
                 )
             index_html = '<ul class="doc-index">\n' + "\n".join(items) + "\n</ul>"
             body = f"{body}\n\n{index_html}" if body else index_html
         outputs[DOCS / f"{info.slug}.html"] = render_page(info, current, pages, body, toc)
+    home_path = CONTENT / "home.md"
+    if home_path.exists():
+        home_info = PageInfo(
+            "home", "Home", "Scarlet is a single-node, columnar query engine written in Scala 3."
+        )
+        home_parsed = parse_source(home_info)
+        outputs[ROOT / "index.html"] = render_page(
+            home_info, home_parsed, pages, home_parsed.body, list(home_parsed.toc), home=True
+        )
     return outputs
 
 

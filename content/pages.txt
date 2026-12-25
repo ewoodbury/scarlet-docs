@@ -1,12 +1,18 @@
 # Shared docs page list.
 # Format: slug | rail label | description
 # A line starting with "## " starts a new rail/docs-home section.
+# A line starting with "* Label | href" is a plain link (not a generated page).
+# Two leading spaces make an entry a subpage, nested under the previous page.
 # Order here drives the Documentation rail, previous/next links, and the docs home list.
 # Titles come from the first # heading in content/<slug>.md.
-index | Docs home | Scarlet documentation.
-quickstart | Quickstart | Requirements, building from source, the dependency line, and first Scala and SQL programs.
+
+## Home
+* Home | ../index.html
+index | About | Scarlet documentation.
+benchmarks | Benchmarks | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
 
 ## User Guide
+quickstart | Quickstart | Requirements, building from source, the dependency line, and first Scala and SQL programs.
 guide | User Guide | What the guide covers, and how the pages fit together.
 datasets | Datasets and tables | Building a Dataset, tables of rows, laziness, and actions.
 transformations | Transformations | Map, filter, set operations, sorting, and aggregation over keys.
@@ -19,7 +25,6 @@ performance | Performance | Reading explain output, per-query options, and measu
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
-benchmarks | Cross-engine results | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
 
 ## API Guide
 api-dataset | api | Dataset, Column, Table, and ScarletEngine.
