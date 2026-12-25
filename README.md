@@ -29,10 +29,10 @@ CNAME                   scarletdev.com
 
 ```sh
 make build        # render content/*.md into docs/*.html and index.html
-make serve        # build, then python3 -m http.server 8000
+make serve        # build and serve on http://localhost:8000/, rebuilding on change
 ```
 
-Open <http://localhost:8000/>. Use a server rather than opening files directly so root-relative browser behavior stays close to production.
+Open <http://localhost:8000/>. `make serve` rebuilds automatically when a Markdown source, `style.css`, or an example changes — no restart needed. Use a server rather than opening files directly so root-relative browser behavior stays close to production.
 
 Markdown conventions: the first `#` heading is the page title; `## Heading {#anchor}` sets a stable anchor (otherwise the heading text is slugified); fenced blocks take a language, and ` ```lang source=examples/<file>` embeds a checked file listing. Headings, paragraphs, lists, tables, block quotes, links, bold/italic, and inline code are supported. Code gets light built-in highlighting; no JavaScript is involved.
 

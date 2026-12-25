@@ -5,8 +5,8 @@ PORT ?= 8000
 build:
 	python3 scripts/build.py
 
-serve: build
-	python3 -m http.server $(PORT)
+serve:
+	PORT=$(PORT) python3 scripts/serve.py
 
 check: build
 	python3 scripts/check.py
