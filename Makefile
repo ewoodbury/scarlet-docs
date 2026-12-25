@@ -1,13 +1,15 @@
-.PHONY: build serve check
+.PHONY: build serve check clean
 
 PORT ?= 8000
 
 build:
 	python3 scripts/build.py
 
-serve:
+serve: build
 	python3 -m http.server $(PORT)
 
-check:
-	python3 scripts/build.py --check
+check: build
 	python3 scripts/check.py
+
+clean:
+	rm -rf docs index.html

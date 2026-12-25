@@ -2,11 +2,11 @@
 """Build the scarlet-docs HTML pages from Markdown sources.
 
 Standard library only. Sources live in content/ and the generated pages are
-written to docs/*.html, which are committed with the repository.
+written to docs/*.html and the root index.html. Generated HTML is not
+committed; `make build` (or `make check`) regenerates it.
 """
 from __future__ import annotations
 
-import argparse
 import html
 import re
 import sys
@@ -926,27 +926,13 @@ def build_all() -> dict[Path, str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify docs/*.html matches a fresh build")
-    args = parser.parse_args()
     try:
         outputs = build_all()
     except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    if args.check:
-        stale: list[str] = []
-        for path, content in outputs.items():
-            if not path.exists() or path.read_text(encoding="utf-8") != content:
-                stale.append(str(path.relative_to(ROOT)))
-        if stale:
-            for name in stale:
-                print(f"error: {name} is out of date with Markdown sources", file=sys.stderr)
-            print("run: make build", file=sys.stderr)
-            return 1
-        print(f"ok: {len(outputs)} generated pages up to date")
-        return 0
     for path, content in outputs.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8", newline="\n") as handle:
             handle.write(content)
     print(f"built: {len(outputs)} pages")
