@@ -9,7 +9,7 @@ Read it in order:
 3. [Joins](joins.html) — inner and outer joins over key-value datasets.
 4. [Types and nulls](types.html) — column kinds, cells, and null semantics.
 
-The [Quickstart](quickstart.html) is a shorter first build. The [SQL](sql.html) and [Java](java.html) pages cover those front ends. The API Guide (Scala, then Java) follows in later assignments.
+The [Quickstart](quickstart.html) is a shorter first build. The [SQL](sql.html) and [Java](java.html) pages cover those front ends. The [API Reference](api-dataset.html) documents every public type and method, for Scala and Java.
 
 ## Engines {#engines}
 

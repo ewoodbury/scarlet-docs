@@ -1,6 +1,6 @@
 # `com.ewoodbury.scarlet.javaapi`
 
-The Java-facing API. See the [Java page](java.html) for setup and a complete program, and the [Scala API Guide](api-dataset.html) for the Scala equivalents.
+The Java-facing API. See the [Java page](java.html) for setup and a complete program, and the [API Reference](api-dataset.html) for the Scala equivalents.
 
 ## `Table`
 

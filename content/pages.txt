@@ -21,12 +21,10 @@ types | Types and nulls | Column kinds, cells, decimal and date storage, and nul
 io | I/O and Parquet | CSV, NDJSON, Parquet, and JDBC readers and writers.
 performance | Performance | Reading explain output, per-query options, and measuring runs.
 
-## Reference
+## API Reference
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
-
-## API Guide
 api-dataset | api | Dataset, Column, Table, and ScarletEngine.
 api-sql | sql | Sql, PreparedQuery, SqlParam, and QueryResult.
 api-io | io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
