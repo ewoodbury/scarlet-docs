@@ -1,49 +1,142 @@
 # SQL
 
-`Sql.run` takes one SELECT statement and a map of table names to wide collections. It builds the same wide `DistCollection` plans as the Scala API and runs them through the same planner.
+`Sql.run` takes one SELECT statement and a map of table names to `Dataset[Row]` tables. It builds the same plans as the Scala API and runs them through the same planner.
 
 ## Build a table {#table}
 
-SQL reads wide collections. Build one from typed columns with `DistCollection.ofColumns`:
+Tables are built from typed columns with `Dataset.fromColumns` and `Column` factories:
 
 ```scala
-import com.ewoodbury.scarlet.api.DistCollection
-import com.ewoodbury.scarlet.core.WideInput
-import com.ewoodbury.scarlet.sql.{Sql, SqlResult}
+import com.ewoodbury.scarlet.api.{Column, Dataset}
 
-val orders = DistCollection.ofColumns(
+val orders = Dataset.fromColumns(
   Vector(
-    WideInput.ints("customer", Array(1, 1, 2, 2, 3)),
-    WideInput.longs("amount", Array(40L, 15L, 20L, 80L, 5L))
+    Column.int32("customer", Array(1, 1, 2, 2, 3)),
+    Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
   ),
-  numPartitions = 2
 )
 ```
 
 ## Run a query {#run}
 
-Pass the statement and the table map to `Sql.run`. Row-returning statements produce `SqlResult.Rows`; scalar aggregates produce `SqlResult.Value`.
+Row-returning statements produce `QueryResult.Rows`, holding a lazy `Dataset[Row]`. A scalar aggregate produces `QueryResult.Value`, holding a `Long`.
+
+```scala source=examples/SqlTotals.scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.core.Row
+import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
+
+object SqlTotals:
+  def main(args: Array[String]): Unit =
+    val orders = Dataset.fromColumns(
+      Vector(
+        Column.int32("customer", Array(1, 1, 2, 2, 3)),
+        Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+      ),
+    )
+    val tables = Map("orders" -> orders)
+
+    Sql.run(
+      "select customer, sum(amount) as total from orders group by customer order by customer",
+      tables,
+    ) match
+      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+      case QueryResult.Value(total, _) => println(total)
+
+    Sql.run("select count(*) from orders", tables) match
+      case QueryResult.Value(total, _) => println(s"count: $total")
+      case QueryResult.Rows(_) => println("unexpected rows")
+```
+
+Output:
 
 ```scala
-Sql.run(
-  "select customer, sum(amount) as total from orders group by customer",
-  Map("orders" -> orders)
-) match
-  case SqlResult.Rows(rows) => rows.collect().foreach(row => println(row.cells))
-  case SqlResult.Value(total, _) => println(total)
+Int32(1) Int64(55)
+Int32(2) Int64(100)
+Int32(3) Int64(5)
+count: 5
+```
+
+`QueryResult.as[A]` reads each row of a row result as a case class `A`, matching columns to field names. A scalar result is refused.
+
+## What is supported {#supported}
+
+One SELECT statement at a time. Supported: projection, `WHERE`, grouping with `GROUP BY` and `HAVING`, ordering and `LIMIT`/`OFFSET`, joins, `SELECT DISTINCT`, set operations (`UNION`, `UNION ALL`, `INTERSECT`, `EXCEPT`, including `ALL` forms), `WITH` — including one recursive name over `UNION ALL` — scalar, `IN`, and `EXISTS` subqueries, `CASE`, `CAST`, and window functions (`row_number`, `rank`, `dense_rank`, and running `sum`/`count`/`avg` over `PARTITION BY` / `ORDER BY`).
+
+A statement outside the supported set throws and names the SQL construct. It is not silently rewritten.
+
+## Windows {#windows}
+
+Window functions append one column. `row_number` numbers rows within each partition; `rank` and `dense_rank` need an `ORDER BY`.
+
+```scala source=examples/SqlWindows.scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
+
+object SqlWindows:
+  def main(args: Array[String]): Unit =
+    val orders = Dataset.fromColumns(
+      Vector(
+        Column.int32("customer", Array(1, 1, 2, 2, 3)),
+        Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+      ),
+    )
+
+    Sql.run(
+      "select customer, amount, row_number() over (partition by customer order by amount) as n from orders",
+      Map("orders" -> orders),
+    ) match
+      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+      case QueryResult.Value(_, _) => println("unexpected scalar")
+```
+
+Output:
+
+```scala
+Int32(1) Int64(15) Int64(1)
+Int32(1) Int64(40) Int64(2)
+Int32(2) Int64(20) Int64(1)
+Int32(2) Int64(80) Int64(2)
+Int32(3) Int64(5) Int64(1)
+```
+
+## Parameters and prepared queries {#params}
+
+`Sql.prepare` parses a statement once. `PreparedQuery.run` binds `?` placeholders from `SqlParam` values in index order; a bound value is compared as data, never parsed as SQL. `?2` fixes a placeholder to an index. Mixing `?` and `?n` fails at prepare time.
+
+```scala source=examples/SqlParams.scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.{PreparedQuery, QueryResult, SqlParam}
+
+object SqlParams:
+  def main(args: Array[String]): Unit =
+    val orders = Dataset.fromColumns(Vector(
+      Column.int32("customer", Array(1, 1, 2, 2, 3)),
+      Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+    ))
+    val prepared = PreparedQuery.prepare("select customer, amount from orders where amount > ? order by amount")
+    prepared.run(Map("orders" -> orders), Seq(SqlParam.Int(19)), com.ewoodbury.scarlet.core.QueryOptions.default) match
+      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+      case QueryResult.Value(_, _) => println("unexpected scalar")
+```
+
+Output:
+
+```scala
+Int32(2) Int64(20)
+Int32(1) Int64(40)
+Int32(2) Int64(80)
 ```
 
 ## Explain without running {#explain}
 
-`Sql.explain` returns the plan, the path, and the physical operator tree or refusal. It executes no action.
+`Sql.explain` returns the plan and the path the planner chooses — columnar with its physical tree, or row fallback with the refusal reason. It executes nothing.
 
 ```scala
 Sql.explain(
   "select customer, sum(amount) as total from orders group by customer",
-  Map("orders" -> orders)
+  Map("orders" -> orders),
 )
 ```
 
-## Scope {#scope}
-
-The frontend handles one SELECT statement at a time. A statement outside the supported set throws and names the node; it is not silently rewritten. SQL and the typed API share the same plan, planner, and runner.
+Per-query bounds are set with `QueryOptions` on the four-argument `Sql.run` and `PreparedQuery.run`; see [Performance](performance.html).
