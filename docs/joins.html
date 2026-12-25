@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Joins — Scarlet docs</title>
+  <meta name="description" content="Inner and outer joins over key-value datasets, and null keys.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / Joins</p>
+        <h1 class="doc-title">Joins</h1>
+        <p class="doc-intro">Joins work on key-value datasets: a <code>Dataset[(K, V)]</code> joined with a <code>Dataset[(K, W)]</code>. The result keeps the key and pairs the values.</p>
+
+        <div class="table-wrap">
+          <table class="scores">
+            <thead>
+              <tr>
+                <th scope="col">Operation</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>join(other)</code></td>
+                <td>Inner join: <code>(K, (V, W))</code> for matching keys</td>
+              </tr>
+              <tr>
+                <td><code>leftOuterJoin(other)</code></td>
+                <td><code>(K, (V, Option[W]))</code>; unmatched left rows keep <code>None</code></td>
+              </tr>
+              <tr>
+                <td><code>rightOuterJoin(other)</code></td>
+                <td><code>(K, (Option[V], W))</code>; unmatched right rows keep <code>None</code></td>
+              </tr>
+              <tr>
+                <td><code>fullOuterJoin(other)</code></td>
+                <td><code>(K, (Option[V], Option[W]))</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="note">Matching keys emit the cartesian product of the two sides. The order of the result is unspecified; sort before collecting when order matters.</p>
+
+        <h2 id="null-keys">Null keys</h2>
+
+        <p>A null key never matches. In an inner join, null keys are dropped on both sides. In an outer join, a null key on the kept side is emitted once with <code>None</code>, and a null key on the other side matches nothing.</p>
+
+        <h2 id="example">Example</h2>
+
+        <pre class="code" data-source="examples/Joins.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">Dataset</span>
+
+<span class="tok-kw">object</span> <span class="tok-typ">Joins</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.ofIntPairs(<span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>), <span class="tok-typ">Array</span>(<span class="tok-num">40</span>, <span class="tok-num">15</span>, <span class="tok-num">20</span>, <span class="tok-num">5</span>))
+    <span class="tok-kw">val</span> names = <span class="tok-typ">Dataset</span>.from(<span class="tok-typ">Seq</span>(<span class="tok-num">1</span> -&gt; <span class="tok-str">"ada"</span>, <span class="tok-num">2</span> -&gt; <span class="tok-str">"grace"</span>))
+
+    <span class="tok-kw">val</span> joined = orders.leftOuterJoin(names).sortBy(_._1)
+    joined.collect().foreach { <span class="tok-kw">case</span> (customer, (amount, name)) =&gt;
+      println(s<span class="tok-str">"$customer: $amount ${name.getOrElse("</span>&lt;none&gt;<span class="tok-str">")}"</span>)
+    }</code></pre>
+
+        <p class="between">Output:</p>
+
+        <pre class="code"><code><span class="tok-num">1</span>: <span class="tok-num">40</span> ada
+<span class="tok-num">1</span>: <span class="tok-num">15</span> ada
+<span class="tok-num">2</span>: <span class="tok-num">20</span> grace
+<span class="tok-num">3</span>: <span class="tok-num">5</span> &lt;none&gt;</code></pre>
+
+        <p class="between">Customer <code>3</code> has no name, so the left outer join keeps the order with <code>None</code>.</p>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="transformations.html">&larr; Transformations</a></span>
+          <span><a href="types.html">Types and nulls &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>User Guide</h2>
+          <ul>
+            <li><a href="guide.html">User Guide</a></li>
+            <li><a href="datasets.html">Datasets and tables</a></li>
+            <li><a href="transformations.html">Transformations</a></li>
+            <li><a href="joins.html">Joins</a></li>
+            <li><a href="types.html">Types and nulls</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>Reference</h2>
+          <ul>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#null-keys">Null keys</a></li>
+            <li><a href="#example">Example</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>
