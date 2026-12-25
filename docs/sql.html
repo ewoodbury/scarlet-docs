@@ -28,47 +28,130 @@
       <main id="main">
         <p class="breadcrumb"><a href="index.html">Docs</a> / SQL</p>
         <h1 class="doc-title">SQL</h1>
-        <p class="doc-intro"><code>Sql.run</code> takes one SELECT statement and a map of table names to wide collections. It builds the same wide <code>DistCollection</code> plans as the Scala API and runs them through the same planner.</p>
+        <p class="doc-intro"><code>Sql.run</code> takes one SELECT statement and a map of table names to <code>Dataset[Row]</code> tables. It builds the same plans as the Scala API and runs them through the same planner.</p>
 
         <h2 id="table">Build a table</h2>
 
-        <p>SQL reads wide collections. Build one from typed columns with <code>DistCollection.ofColumns</code>:</p>
+        <p>Tables are built from typed columns with <code>Dataset.fromColumns</code> and <code>Column</code> factories:</p>
 
-        <pre class="code"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.<span class="tok-typ">DistCollection</span>
-<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">WideInput</span>
-<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">Sql</span>, <span class="tok-typ">SqlResult</span>}
+        <pre class="code"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.{<span class="tok-typ">Column</span>, <span class="tok-typ">Dataset</span>}
 
-<span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>.ofColumns(
+<span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.fromColumns(
   <span class="tok-typ">Vector</span>(
-    <span class="tok-typ">WideInput</span>.ints(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
-    <span class="tok-typ">WideInput</span>.longs(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
+    <span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+    <span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>)),
   ),
-  numPartitions = <span class="tok-num">2</span>
 )</code></pre>
 
         <h2 id="run">Run a query</h2>
 
-        <p>Pass the statement and the table map to <code>Sql.run</code>. Row-returning statements produce <code>SqlResult.Rows</code>; scalar aggregates produce <code>SqlResult.Value</code>.</p>
+        <p>Row-returning statements produce <code>QueryResult.Rows</code>, holding a lazy <code>Dataset[Row]</code>. A scalar aggregate produces <code>QueryResult.Value</code>, holding a <code>Long</code>.</p>
 
-        <pre class="code"><code><span class="tok-typ">Sql</span>.run(
-  <span class="tok-str">"select customer, sum(amount) as total from orders group by customer"</span>,
-  <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders)
-) <span class="tok-kw">match</span>
-  <span class="tok-kw">case</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells))
-  <span class="tok-kw">case</span> <span class="tok-typ">SqlResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(total)</code></pre>
+        <pre class="code" data-source="examples/SqlTotals.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.{<span class="tok-typ">Column</span>, <span class="tok-typ">Dataset</span>}
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.core.<span class="tok-typ">Row</span>
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">QueryResult</span>, <span class="tok-typ">Sql</span>}
+
+<span class="tok-kw">object</span> <span class="tok-typ">SqlTotals</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.fromColumns(
+      <span class="tok-typ">Vector</span>(
+        <span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+        <span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>)),
+      ),
+    )
+    <span class="tok-kw">val</span> tables = <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders)
+
+    <span class="tok-typ">Sql</span>.run(
+      <span class="tok-str">"select customer, sum(amount) as total from orders group by customer order by customer"</span>,
+      tables,
+    ) <span class="tok-kw">match</span>
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells.mkString(<span class="tok-str">" "</span>)))
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(total)
+
+    <span class="tok-typ">Sql</span>.run(<span class="tok-str">"select count(*) from orders"</span>, tables) <span class="tok-kw">match</span>
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Value</span>(total, _) =&gt; println(s<span class="tok-str">"count: $total"</span>)
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Rows</span>(_) =&gt; println(<span class="tok-str">"unexpected rows"</span>)</code></pre>
+
+        <p class="between">Output:</p>
+
+        <pre class="code"><code><span class="tok-typ">Int32</span>(<span class="tok-num">1</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">55</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">100</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">3</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">5</span>)
+count: <span class="tok-num">5</span></code></pre>
+
+        <p class="between"><code>QueryResult.as[A]</code> reads each row of a row result as a case class <code>A</code>, matching columns to field names. A scalar result is refused.</p>
+
+        <h2 id="supported">What is supported</h2>
+
+        <p>One SELECT statement at a time. Supported: projection, <code>WHERE</code>, grouping with <code>GROUP BY</code> and <code>HAVING</code>, ordering and <code>LIMIT</code>/<code>OFFSET</code>, joins, <code>SELECT DISTINCT</code>, set operations (<code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code>, <code>EXCEPT</code>, including <code>ALL</code> forms), <code>WITH</code> — including one recursive name over <code>UNION ALL</code> — scalar, <code>IN</code>, and <code>EXISTS</code> subqueries, <code>CASE</code>, <code>CAST</code>, and window functions (<code>row_number</code>, <code>rank</code>, <code>dense_rank</code>, and running <code>sum</code>/<code>count</code>/<code>avg</code> over <code>PARTITION BY</code> / <code>ORDER BY</code>).</p>
+
+        <p>A statement outside the supported set throws and names the SQL construct. It is not silently rewritten.</p>
+
+        <h2 id="windows">Windows</h2>
+
+        <p>Window functions append one column. <code>row_number</code> numbers rows within each partition; <code>rank</code> and <code>dense_rank</code> need an <code>ORDER BY</code>.</p>
+
+        <pre class="code" data-source="examples/SqlWindows.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.{<span class="tok-typ">Column</span>, <span class="tok-typ">Dataset</span>}
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">QueryResult</span>, <span class="tok-typ">Sql</span>}
+
+<span class="tok-kw">object</span> <span class="tok-typ">SqlWindows</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.fromColumns(
+      <span class="tok-typ">Vector</span>(
+        <span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+        <span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>)),
+      ),
+    )
+
+    <span class="tok-typ">Sql</span>.run(
+      <span class="tok-str">"select customer, amount, row_number() over (partition by customer order by amount) as n from orders"</span>,
+      <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders),
+    ) <span class="tok-kw">match</span>
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells.mkString(<span class="tok-str">" "</span>)))
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Value</span>(_, _) =&gt; println(<span class="tok-str">"unexpected scalar"</span>)</code></pre>
+
+        <p class="between">Output:</p>
+
+        <pre class="code"><code><span class="tok-typ">Int32</span>(<span class="tok-num">1</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">15</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">1</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">1</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">40</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">2</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">20</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">1</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">80</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">2</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">3</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">5</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">1</span>)</code></pre>
+
+        <h2 id="params">Parameters and prepared queries</h2>
+
+        <p><code>Sql.prepare</code> parses a statement once. <code>PreparedQuery.run</code> binds <code>?</code> placeholders from <code>SqlParam</code> values in index order; a bound value is compared as data, never parsed as SQL. <code>?2</code> fixes a placeholder to an index. Mixing <code>?</code> and <code>?n</code> fails at prepare time.</p>
+
+        <pre class="code" data-source="examples/SqlParams.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.{<span class="tok-typ">Column</span>, <span class="tok-typ">Dataset</span>}
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.sql.{<span class="tok-typ">PreparedQuery</span>, <span class="tok-typ">QueryResult</span>, <span class="tok-typ">SqlParam</span>}
+
+<span class="tok-kw">object</span> <span class="tok-typ">SqlParams</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.fromColumns(<span class="tok-typ">Vector</span>(
+      <span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+      <span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>)),
+    ))
+    <span class="tok-kw">val</span> prepared = <span class="tok-typ">PreparedQuery</span>.prepare(<span class="tok-str">"select customer, amount from orders where amount &gt; ? order by amount"</span>)
+    prepared.run(<span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders), <span class="tok-typ">Seq</span>(<span class="tok-typ">SqlParam</span>.<span class="tok-typ">Int</span>(<span class="tok-num">19</span>)), com.ewoodbury.scarlet.core.<span class="tok-typ">QueryOptions</span>.default) <span class="tok-kw">match</span>
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Rows</span>(rows) =&gt; rows.collect().foreach(row =&gt; println(row.cells.mkString(<span class="tok-str">" "</span>)))
+      <span class="tok-kw">case</span> <span class="tok-typ">QueryResult</span>.<span class="tok-typ">Value</span>(_, _) =&gt; println(<span class="tok-str">"unexpected scalar"</span>)</code></pre>
+
+        <p class="between">Output:</p>
+
+        <pre class="code"><code><span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">20</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">1</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">40</span>)
+<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">80</span>)</code></pre>
 
         <h2 id="explain">Explain without running</h2>
 
-        <p><code>Sql.explain</code> returns the plan, the path, and the physical operator tree or refusal. It executes no action.</p>
+        <p><code>Sql.explain</code> returns the plan and the path the planner chooses — columnar with its physical tree, or row fallback with the refusal reason. It executes nothing.</p>
 
         <pre class="code"><code><span class="tok-typ">Sql</span>.explain(
   <span class="tok-str">"select customer, sum(amount) as total from orders group by customer"</span>,
-  <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders)
+  <span class="tok-typ">Map</span>(<span class="tok-str">"orders"</span> -&gt; orders),
 )</code></pre>
 
-        <h2 id="scope">Scope</h2>
-
-        <p>The frontend handles one SELECT statement at a time. A statement outside the supported set throws and names the node; it is not silently rewritten. SQL and the typed API share the same plan, planner, and runner.</p>
+        <p class="between">Per-query bounds are set with <code>QueryOptions</code> on the four-argument <code>Sql.run</code> and <code>PreparedQuery.run</code>; see <a href="performance.html">Performance</a>.</p>
 
         <nav class="doc-nav" aria-label="Docs pages">
           <span><a href="execution.html">&larr; Execution</a></span>
@@ -92,6 +175,8 @@
             <li><a href="transformations.html">Transformations</a></li>
             <li><a href="joins.html">Joins</a></li>
             <li><a href="types.html">Types and nulls</a></li>
+            <li><a href="io.html">I/O and Parquet</a></li>
+            <li><a href="performance.html">Performance</a></li>
           </ul>
         </section>
         <section class="rail__block">
@@ -109,8 +194,10 @@
           <ul>
             <li><a href="#table">Build a table</a></li>
             <li><a href="#run">Run a query</a></li>
+            <li><a href="#supported">What is supported</a></li>
+            <li><a href="#windows">Windows</a></li>
+            <li><a href="#params">Parameters and prepared queries</a></li>
             <li><a href="#explain">Explain without running</a></li>
-            <li><a href="#scope">Scope</a></li>
           </ul>
         </section>
       </aside>
