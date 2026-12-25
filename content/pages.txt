@@ -1,9 +1,19 @@
 # Shared docs page list.
 # Format: slug | rail label | description
+# A line starting with "## " starts a new rail/docs-home section.
 # Order here drives the Documentation rail, previous/next links, and the docs home list.
 # Titles come from the first # heading in content/<slug>.md.
 index | Docs home | Scarlet documentation.
 quickstart | Quickstart | Requirements, building from source, the dependency line, and first Scala and SQL programs.
+
+## User Guide
+guide | User Guide | What the guide covers, and how the pages fit together.
+datasets | Datasets and tables | Building a Dataset, tables of rows, laziness, and actions.
+transformations | Transformations | Map, filter, set operations, sorting, and aggregation over keys.
+joins | Joins | Inner and outer joins over key-value datasets, and null keys.
+types | Types and nulls | Column kinds, cells, decimal and date storage, and null semantics.
+
+## Reference
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.

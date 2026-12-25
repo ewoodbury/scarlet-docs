@@ -34,6 +34,7 @@ class PageInfo:
     slug: str
     rail: str
     description: str
+    section: str = "Documentation"
 
 
 @dataclass
@@ -56,8 +57,14 @@ def attr(text: str) -> str:
 def load_manifest() -> list[PageInfo]:
     pages: list[PageInfo] = []
     seen: set[str] = set()
+    section = "Documentation"
     for lineno, raw in enumerate(PAGES_FILE.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
+        if line.startswith("## "):
+            section = line[3:].strip()
+            if not section:
+                raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: empty section heading")
+            continue
         if not line or line.startswith("#"):
             continue
         parts = [part.strip() for part in line.split("|")]
@@ -71,7 +78,7 @@ def load_manifest() -> list[PageInfo]:
         if slug in seen:
             raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}:{lineno}: duplicate slug {slug!r}")
         seen.add(slug)
-        pages.append(PageInfo(slug, rail, description))
+        pages.append(PageInfo(slug, rail, description, section))
     if not pages:
         raise BuildError(f"{PAGES_FILE.relative_to(ROOT)}: no pages listed")
     return pages
@@ -777,17 +784,23 @@ def render_page(
     else:
         lines.append("          <span></span>")
     lines.extend(["        </nav>", "      </main>", "", '      <aside class="rail" aria-label="Documentation">'])
-    lines.extend([
-        '        <section class="rail__block">',
-        "          <h2>Documentation</h2>",
-        "          <ul>",
-    ])
+    groups: list[tuple[str, list[PageInfo]]] = []
     for page in pages:
-        lines.append(f'            <li><a href="{page_href(page)}">{esc(page.rail)}</a></li>')
+        if not groups or groups[-1][0] != page.section:
+            groups.append((page.section, []))
+        groups[-1][1].append(page)
+    for group_index, (name, group_pages) in enumerate(groups):
+        lines.extend([
+            '        <section class="rail__block">',
+            f"          <h2>{esc(name)}</h2>",
+            "          <ul>",
+        ])
+        for page in group_pages:
+            lines.append(f'            <li><a href="{page_href(page)}">{esc(page.rail)}</a></li>')
+        if group_index == len(groups) - 1:
+            lines.append(f'            <li><a href="{GITHUB_URL}">Source on GitHub</a></li>')
+        lines.extend(["          </ul>", "        </section>"])
     lines.extend([
-        f'            <li><a href="{GITHUB_URL}">Source on GitHub</a></li>',
-        "          </ul>",
-        "        </section>",
         '        <section class="rail__block">',
         "          <h2>On this page</h2>",
         "          <ul>",
@@ -820,9 +833,13 @@ def build_all() -> dict[Path, str]:
         ids = set(current.ids)
         if info.slug == "index":
             items: list[str] = []
+            current_section = ""
             for other in pages:
                 if other.slug == info.slug:
                     continue
+                if other.section != current_section:
+                    current_section = other.section
+                    items.append(f'<li class="doc-index__section"><h2>{esc(current_section)}</h2></li>')
                 other_parsed = parsed[other.slug]
                 if other.slug in ids:
                     raise BuildError(

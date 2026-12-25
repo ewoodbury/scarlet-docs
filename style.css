@@ -543,6 +543,19 @@ code {
   font-size: 14px;
 }
 
+.doc-index__section {
+  border-bottom: 0;
+}
+
+.doc-index__section h2 {
+  margin-top: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--soft);
+}
+
 .doc-index p {
   margin: 0;
 }

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datasets and tables — Scarlet docs</title>
+  <meta name="description" content="Building a Dataset, tables of rows, laziness, and actions.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / Datasets and tables</p>
+        <h1 class="doc-title">Datasets and tables</h1>
+        <p class="doc-intro">A <code>Dataset[A]</code> is a lazy, immutable collection of elements of type <code>A</code>. Transformations build a plan; nothing runs until an action is called.</p>
+
+        <h2 id="build">Building a dataset</h2>
+
+        <p>The <code>Dataset</code> companion builds datasets from in-memory data:</p>
+
+        <ul class="list">
+        <li><code>Dataset.from(data)</code> — one partition, in input order.</li>
+        <li><code>Dataset.ofInts</code>, <code>ofLongs</code>, <code>ofBools</code>, <code>ofStrings</code>, <code>ofDoubles</code>, <code>ofFloats</code>, <code>ofIntPairs</code>, <code>ofLongPairs</code> — one partition copied from primitive arrays. The caller's arrays are not retained.</li>
+        <li><code>Dataset.fromRecords(values)</code> — a table of case-class values. Columns are the fields, in declaration order; <code>Option</code> fields are nullable.</li>
+        <li><code>Dataset.fromColumns(columns)</code> — a table built from <code>Column</code> factories, in one partition.</li>
+        <li><code>Dataset.fromSource(source)</code> — a lazy scan of a <code>TableSource</code>; rows are read when an action runs.</li>
+        </ul>
+
+        <p>A <code>Table</code> is a <code>Dataset[Row]</code>: a dataset whose elements are rows of typed cells. SQL and the file readers speak <code>Table</code>.</p>
+
+        <h2 id="columns">Columns</h2>
+
+        <p><code>Column</code> factories build one named, typed column each. Every factory copies the caller's arrays. The <code>nullable*</code> factories take a <code>present</code> mask of the same length; a <code>false</code> entry is a null cell.</p>
+
+        <pre class="code"><code><span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>))
+<span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>))
+<span class="tok-typ">Column</span>.utf8(<span class="tok-str">"note"</span>, <span class="tok-typ">Array</span>(<span class="tok-str">"first"</span>, <span class="tok-str">"second"</span>, <span class="tok-str">"first"</span>, <span class="tok-str">"second"</span>, <span class="tok-str">"first"</span>))</code></pre>
+
+        <h2 id="actions">Actions</h2>
+
+        <p>Actions run the plan and return a result:</p>
+
+        <ul class="list">
+        <li><code>collect()</code> returns an <code>Iterable[A]</code>.</li>
+        <li><code>count()</code> returns the number of elements as a <code>Long</code>.</li>
+        <li><code>take(n)</code> returns the first <code>n</code> elements as a <code>List</code>.</li>
+        <li><code>first()</code> returns the first element, or throws <code>NoSuchElementException</code> on an empty dataset.</li>
+        <li><code>reduce(op)</code> folds all elements with <code>op</code>, or throws <code>NoSuchElementException</code> on an empty dataset.</li>
+        <li><code>sum</code> sums an <code>Int</code>, <code>Long</code>, <code>Double</code>, or <code>Float</code> dataset.</li>
+        <li><code>explain()</code> returns a plan description without running user functions.</li>
+        <li><code>collectColumns()</code> and <code>openColumns()</code> return columnar batches for a <code>Table</code>.</li>
+        </ul>
+
+        <h2 id="example">Example</h2>
+
+        <pre class="code" data-source="examples/Table.scala"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.api.{<span class="tok-typ">Column</span>, <span class="tok-typ">Dataset</span>}
+
+<span class="tok-kw">object</span> <span class="tok-typ">Table</span>:
+  <span class="tok-kw">def</span> main(args: <span class="tok-typ">Array</span>[<span class="tok-typ">String</span>]): <span class="tok-typ">Unit</span> =
+    <span class="tok-kw">val</span> orders = <span class="tok-typ">Dataset</span>.fromColumns(
+      <span class="tok-typ">Vector</span>(
+        <span class="tok-typ">Column</span>.int32(<span class="tok-str">"customer"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>)),
+        <span class="tok-typ">Column</span>.int64(<span class="tok-str">"amount"</span>, <span class="tok-typ">Array</span>(<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>)),
+        <span class="tok-typ">Column</span>.utf8(<span class="tok-str">"note"</span>, <span class="tok-typ">Array</span>(<span class="tok-str">"first"</span>, <span class="tok-str">"second"</span>, <span class="tok-str">"first"</span>, <span class="tok-str">"second"</span>, <span class="tok-str">"first"</span>)),
+      ),
+    )
+
+    println(s<span class="tok-str">"rows: ${orders.count()}"</span>)
+    orders.collect().foreach(row =&gt; println(row.cells.mkString(<span class="tok-str">" "</span>)))</code></pre>
+
+        <p class="between">Output:</p>
+
+        <pre class="code"><code>rows: <span class="tok-num">5</span>
+<span class="tok-typ">Int32</span>(<span class="tok-num">1</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">40</span>) <span class="tok-typ">Utf8</span>(first)
+<span class="tok-typ">Int32</span>(<span class="tok-num">1</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">15</span>) <span class="tok-typ">Utf8</span>(second)
+<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">20</span>) <span class="tok-typ">Utf8</span>(first)
+<span class="tok-typ">Int32</span>(<span class="tok-num">2</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">80</span>) <span class="tok-typ">Utf8</span>(second)
+<span class="tok-typ">Int32</span>(<span class="tok-num">3</span>) <span class="tok-typ">Int64</span>(<span class="tok-num">5</span>) <span class="tok-typ">Utf8</span>(first)</code></pre>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="guide.html">&larr; User Guide</a></span>
+          <span><a href="transformations.html">Transformations &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>User Guide</h2>
+          <ul>
+            <li><a href="guide.html">User Guide</a></li>
+            <li><a href="datasets.html">Datasets and tables</a></li>
+            <li><a href="transformations.html">Transformations</a></li>
+            <li><a href="joins.html">Joins</a></li>
+            <li><a href="types.html">Types and nulls</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>Reference</h2>
+          <ul>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#build">Building a dataset</a></li>
+            <li><a href="#columns">Columns</a></li>
+            <li><a href="#actions">Actions</a></li>
+            <li><a href="#example">Example</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>
