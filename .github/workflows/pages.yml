@@ -24,7 +24,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check site
+      - name: Build and check site
         run: make check
 
       - name: Configure Pages
