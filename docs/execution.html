@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Execution — Scarlet docs</title>
-  <meta name="description" content="Scarlet documentation.">
+  <meta name="description" content="The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -31,10 +31,13 @@
         <p class="doc-intro">Scala and SQL build the same plan. One rewrite engine simplifies it, and one planner chooses how to run it.</p>
 
         <h2 id="plan">The plan</h2>
+
         <p>A <code>DistCollection</code> is lazy. Transformations such as <code>filter</code>, <code>map</code>, <code>reduceByKey</code>, joins, and SQL SELECT build a tree of <code>Plan</code> nodes. Nothing executes until an action such as <code>collect</code> or <code>count</code> runs.</p>
 
         <h2 id="rewrite">Rewrite and planning</h2>
+
         <p><code>Optimize.simplify</code> is the one rewrite engine. <code>PhysicalPlanner</code> lowers an eligible plan to a <code>PhysicalOp</code> tree; plans the columnar path does not accept are routed to the row path. <code>explain()</code> returns the logical plan, the chosen path, and the physical tree or refusal reason, without calling a user function.</p>
+
         <pre class="code"><code><span class="tok-kw">val</span> orders = <span class="tok-typ">DistCollection</span>(<span class="tok-typ">Seq</span>(<span class="tok-num">1</span> -&gt; <span class="tok-num">40</span>, <span class="tok-num">1</span> -&gt; <span class="tok-num">15</span>, <span class="tok-num">2</span> -&gt; <span class="tok-num">20</span>, <span class="tok-num">2</span> -&gt; <span class="tok-num">80</span>), <span class="tok-num">2</span>)
 
 <span class="tok-kw">val</span> totals = orders
@@ -46,16 +49,19 @@ totals.explain()
 <span class="tok-com">// physical: HashAggregate(Exchange(FilterValue(Scan)))</span></code></pre>
 
         <h2 id="columnar">Columnar path</h2>
-        <p>Eligible plans run as a vectorized <code>PhysicalOp</code> tree. Narrow filter and map chains fuse into column kernels over 8,192-row batches. Wide operations &mdash; groups, joins, sorts, set operations, and windows &mdash; exchange by key.</p>
+
+        <p>Eligible plans run as a vectorized <code>PhysicalOp</code> tree. Narrow filter and map chains fuse into column kernels over 8,192-row batches. Wide operations — groups, joins, sorts, set operations, and windows — exchange by key.</p>
 
         <h2 id="row">Row fallback</h2>
+
         <p>A shape the columnar path refuses is not rewritten or failed. The planner records a one-line refusal, and the query runs through the row path (<code>StageBuilder</code> and <code>DAGScheduler</code>). <code>explain()</code> names the refused node and the reason.</p>
 
         <h2 id="limits">Current limits</h2>
+
         <ul class="list">
-          <li>Single node, one JVM. There is no distributed scheduler.</li>
-          <li>No cost-based optimizer. Join strategy comes from a hint: shuffle-hash, broadcast, or sort-merge.</li>
-          <li>Spill to disk is opt-in. <code>spillEnabled</code> defaults to <code>false</code>.</li>
+        <li>Single node, one JVM. There is no distributed scheduler.</li>
+        <li>No cost-based optimizer. Join strategy comes from a hint: shuffle-hash, broadcast, or sort-merge.</li>
+        <li>Spill to disk is opt-in. <code>spillEnabled</code> defaults to <code>false</code>.</li>
         </ul>
 
         <nav class="doc-nav" aria-label="Docs pages">
