@@ -1,6 +1,6 @@
 # Java
 
-Scarlet targets the JVM and exposes Java-visible static entry points for wide collections and SQL. Java 17 or newer is required, the same as for Scala callers.
+Scarlet targets the JVM and exposes Java-visible entry points for tables and SQL. Java 17 or newer is required, the same as for Scala callers.
 
 ## Setup {#setup}
 
@@ -30,44 +30,34 @@ libraryDependencies += "com.ewoodbury" % "scarlet_3" % "0.1.0-SNAPSHOT"
 
 ## Java program {#program}
 
-Save this as `Totals.java`. It builds a wide table from typed columns, runs one SQL statement, and prints the resulting rows:
+Save this as `Totals.java`. It builds a table from typed columns, runs one SQL statement, and prints the resulting rows:
 
 ```java source=examples/Totals.java
-import com.ewoodbury.scarlet.api.DistCollection;
-import com.ewoodbury.scarlet.core.WideInput;
-import com.ewoodbury.scarlet.core.WideRow;
-import com.ewoodbury.scarlet.sql.Sql;
-import com.ewoodbury.scarlet.sql.SqlResult;
-import java.util.List;
+import com.ewoodbury.scarlet.javaapi.Row;
+import com.ewoodbury.scarlet.javaapi.Table;
+import com.ewoodbury.scarlet.javaapi.sql.QueryResult;
+import com.ewoodbury.scarlet.javaapi.sql.Sql;
+import java.util.Arrays;
 import java.util.Map;
-import scala.collection.immutable.Vector;
-import scala.jdk.javaapi.CollectionConverters;
 
 public class Totals {
   public static void main(String[] args) {
-    Vector<WideInput> columns = Vector.from(CollectionConverters.asScala(List.of(
-      WideInput.ints("customer", new int[] {1, 1, 2, 2, 3}),
-      WideInput.longs("amount", new long[] {40L, 15L, 20L, 80L, 5L})
-    )));
+    Table orders = Table.builder()
+        .int32("customer", new int[] {1, 1, 2, 2, 3})
+        .int64("amount", new long[] {40L, 15L, 20L, 80L, 5L})
+        .build();
 
-    DistCollection<WideRow> orders = DistCollection.ofColumns(columns, 2);
-
-    scala.collection.immutable.Map<String, DistCollection<WideRow>> tables =
-      scala.collection.immutable.Map.from(
-        CollectionConverters.asScala(Map.of("orders", orders))
-      );
-
-    SqlResult result = Sql.run(
-      "select customer, sum(amount) as total from orders group by customer",
-      tables
+    QueryResult result = Sql.run(
+        "select customer, sum(amount) as total from orders group by customer order by customer",
+        Map.of("orders", orders)
     );
 
-    if (result instanceof SqlResult.Rows rows) {
-      for (WideRow row : CollectionConverters.asJava(rows.rows().collect())) {
-        System.out.println(row.cells());
+    if (result.isScalar()) {
+      System.out.println(result.scalarValue());
+    } else {
+      for (Row row : result.rows()) {
+        System.out.println(Arrays.toString(row.values()));
       }
-    } else if (result instanceof SqlResult.Value value) {
-      System.out.println(value.result());
     }
   }
 }
@@ -76,9 +66,13 @@ public class Totals {
 ## Output {#output}
 
 ```scala
-Vector(Int32(1), Int64(55))
-Vector(Int32(2), Int64(100))
-Vector(Int32(3), Int64(5))
+[1, 55]
+[2, 100]
+[3, 5]
 ```
 
-The Java example goes through the same planner and columnar execution path as the Scala and SQL examples. `DistCollection.ofColumns`, `WideInput.ints` / `longs`, and `Sql.run` are static methods on the public JVM classes, so the call site uses no Scala syntax.
+The Java entry points are in `com.ewoodbury.scarlet.javaapi`. `Table.builder` builds a table, `Sql.run` runs a statement, and `QueryResult` holds the rows. The [Java API Guide](api-java.html) documents the full Java surface; the [SQL guide](sql.html) covers the statements.
+
+## Engines {#engines}
+
+`Engine.create()` makes an isolated engine that owns its runtime. Use it with `try`-with-resources; `close` is idempotent and an action after `close` fails. `Sql.run` without an engine uses the process-wide execution service. See [API: javaapi](api-java.html#engine).

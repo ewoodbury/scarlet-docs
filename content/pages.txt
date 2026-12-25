@@ -26,3 +26,5 @@ api-dataset | API: api | Dataset, Column, Table, and ScarletEngine.
 api-sql | API: sql | Sql, PreparedQuery, SqlParam, and QueryResult.
 api-io | API: io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
 api-core | API: core | Row, Cell, QueryOptions, TableSource, and errors.
+api-java | API: javaapi | Table, Row, engine, options, and metrics.
+api-java-io | API: javaapi I/O | SQL, CSV, NDJSON, JDBC, and Parquet entry points.

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API: com.ewoodbury.scarlet.javaapi — Scarlet docs</title>
+  <meta name="description" content="Table, Row, engine, options, and metrics.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / API: com.ewoodbury.scarlet.javaapi</p>
+        <h1 class="doc-title">API: <code>com.ewoodbury.scarlet.javaapi</code></h1>
+        <p class="doc-intro">The Java-facing API. See the <a href="java.html">Java page</a> for setup and a complete program, and the <a href="api-dataset.html">Scala API Guide</a> for the Scala equivalents.</p>
+
+        <h2 id="table"><code>Table</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">Table</span>.builder()                       <span class="tok-com">// starts an empty builder</span>
+<span class="tok-typ">Table</span>.from(<span class="tok-typ">TableSource</span> source)        <span class="tok-com">// lazy table over a source</span>
+<span class="tok-typ">Table</span>.fromRecords(<span class="tok-typ">Class</span>&lt;<span class="tok-typ">R</span>&gt; recordClass, <span class="tok-typ">Iterable</span>&lt;<span class="tok-typ">R</span>&gt; rows)</code></pre>
+
+        <p class="between"><code>Table</code> is immutable once built. The builder copies the arrays it is given.</p>
+
+        <pre class="code"><code><span class="tok-kw">int</span> columnCount()
+<span class="tok-typ">String</span>[] columnNames()</code></pre>
+
+        <h3 id="table-builder"><code>Table.Builder</code></h3>
+
+        <p>One method per column kind, each returning the builder. Every <code>nullable*</code> method takes a <code>present</code> mask of the same length; <code>false</code> is a null cell.</p>
+
+        <pre class="code"><code><span class="tok-typ">Builder</span> int32(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span>[] values)
+<span class="tok-typ">Builder</span> nullableInt32(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> int64(<span class="tok-typ">String</span> name, <span class="tok-kw">long</span>[] values)
+<span class="tok-typ">Builder</span> nullableInt64(<span class="tok-typ">String</span> name, <span class="tok-kw">long</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> float32(<span class="tok-typ">String</span> name, <span class="tok-kw">float</span>[] values)
+<span class="tok-typ">Builder</span> nullableFloat32(<span class="tok-typ">String</span> name, <span class="tok-kw">float</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> float64(<span class="tok-typ">String</span> name, <span class="tok-kw">double</span>[] values)
+<span class="tok-typ">Builder</span> nullableFloat64(<span class="tok-typ">String</span> name, <span class="tok-kw">double</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> bool(<span class="tok-typ">String</span> name, <span class="tok-kw">boolean</span>[] values)
+<span class="tok-typ">Builder</span> nullableBool(<span class="tok-typ">String</span> name, <span class="tok-kw">boolean</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> utf8(<span class="tok-typ">String</span> name, <span class="tok-typ">String</span>[] values)
+<span class="tok-typ">Builder</span> nullableUtf8(<span class="tok-typ">String</span> name, <span class="tok-typ">String</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> decimal(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span> precision, <span class="tok-kw">int</span> scale, <span class="tok-kw">long</span>[] values)
+<span class="tok-typ">Builder</span> nullableDecimal(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span> precision, <span class="tok-kw">int</span> scale, <span class="tok-kw">long</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> decimal(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span> precision, <span class="tok-kw">int</span> scale, <span class="tok-typ">BigDecimal</span>[] values)
+<span class="tok-typ">Builder</span> nullableDecimal(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span> precision, <span class="tok-kw">int</span> scale, <span class="tok-typ">BigDecimal</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> date(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span>[] values)
+<span class="tok-typ">Builder</span> date(<span class="tok-typ">String</span> name, <span class="tok-typ">LocalDate</span>[] values)
+<span class="tok-typ">Builder</span> nullableDate(<span class="tok-typ">String</span> name, <span class="tok-typ">LocalDate</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> timestamp(<span class="tok-typ">String</span> name, <span class="tok-kw">long</span>[] values)
+<span class="tok-typ">Builder</span> timestamp(<span class="tok-typ">String</span> name, <span class="tok-typ">Instant</span>[] values)
+<span class="tok-typ">Builder</span> nullableTimestamp(<span class="tok-typ">String</span> name, <span class="tok-typ">Instant</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> time(<span class="tok-typ">String</span> name, <span class="tok-kw">long</span>[] values)
+<span class="tok-typ">Builder</span> time(<span class="tok-typ">String</span> name, <span class="tok-typ">LocalTime</span>[] values)
+<span class="tok-typ">Builder</span> nullableTime(<span class="tok-typ">String</span> name, <span class="tok-typ">LocalTime</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> binary(<span class="tok-typ">String</span> name, <span class="tok-kw">byte</span>[][] values)
+<span class="tok-typ">Builder</span> nullableBinary(<span class="tok-typ">String</span> name, <span class="tok-kw">byte</span>[][] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> uuid(<span class="tok-typ">String</span> name, <span class="tok-typ">UUID</span>[] values)
+<span class="tok-typ">Builder</span> nullableUuid(<span class="tok-typ">String</span> name, <span class="tok-typ">UUID</span>[] values, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Builder</span> uuid(<span class="tok-typ">String</span> name, <span class="tok-kw">long</span>[] msbs, <span class="tok-kw">long</span>[] lsbs)
+<span class="tok-typ">Builder</span> nullableUuid(<span class="tok-typ">String</span> name, <span class="tok-kw">long</span>[] msbs, <span class="tok-kw">long</span>[] lsbs, <span class="tok-kw">boolean</span>[] present)
+<span class="tok-typ">Table</span> build()</code></pre>
+
+        <p class="between">Column names must be unique. <code>build()</code> runs nothing; the table is a plan until an action executes it.</p>
+
+        <h2 id="columns"><code>Columns</code></h2>
+
+        <p>A schema: named columns with kinds, built with <code>Columns.builder()</code>.</p>
+
+        <pre class="code"><code><span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> int32(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> int64(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> float32(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> float64(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> bool(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> utf8(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> decimal(<span class="tok-typ">String</span> name, <span class="tok-kw">int</span> precision, <span class="tok-kw">int</span> scale)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> date(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> timestamp(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> time(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> binary(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span>.<span class="tok-typ">Builder</span> uuid(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Columns</span> build()
+<span class="tok-kw">int</span> size()
+<span class="tok-typ">String</span>[] names()</code></pre>
+
+        <h2 id="row"><code>Row</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">int</span> columnCount()
+<span class="tok-typ">Object</span>[] values()        <span class="tok-com">// boxed values; decimal is Long (unscaled), null is Java null</span>
+<span class="tok-kw">boolean</span> isNull(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">BigDecimal</span> decimal(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">LocalDate</span> localDate(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">LocalDateTime</span> localDateTime(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">Instant</span> instant(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">LocalTime</span> localTime(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">UUID</span> uuid(<span class="tok-kw">int</span> ordinal)
+<span class="tok-kw">byte</span>[] bytes(<span class="tok-kw">int</span> ordinal)</code></pre>
+
+        <p class="between">Typed accessors return <code>null</code> for a null cell and refuse a cell of another kind.</p>
+
+        <h2 id="engine"><code>ScarletEngine</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">long</span> count(<span class="tok-typ">Table</span> table)
+<span class="tok-kw">long</span> count(<span class="tok-typ">Table</span> table, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">Row</span>[] collect(<span class="tok-typ">Table</span> table)
+<span class="tok-typ">Row</span>[] collect(<span class="tok-typ">Table</span> table, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">Cursor</span> openCursor(<span class="tok-typ">Table</span> table)
+<span class="tok-typ">Cursor</span> openCursor(<span class="tok-typ">Table</span> table, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">Measured</span>&lt;<span class="tok-typ">Row</span>[]&gt; collectMeasured(<span class="tok-typ">Table</span> table)
+<span class="tok-typ">Measured</span>&lt;<span class="tok-typ">Long</span>&gt; countMeasured(<span class="tok-typ">Table</span> table)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">Table</span> table)
+<span class="tok-kw">boolean</span> isClosed()
+<span class="tok-kw">void</span> close()</code></pre>
+
+        <p class="between">The constructor is private. Create one with <code>ScarletEngine.create()</code> or <code>ScarletEngine.create(ExecutorService executor)</code>; a borrowed executor keeps running when the engine closes. <code>close</code> is idempotent; an action after <code>close</code> fails with <code>IllegalStateException</code>.</p>
+
+        <h2 id="cursor-batch-columnview"><code>Cursor</code>, <code>Batch</code>, <code>ColumnView</code></h2>
+
+        <p><code>Cursor</code> is an <code>Iterator&lt;Batch&gt;</code> and <code>AutoCloseable</code>; close it when done.</p>
+
+        <pre class="code"><code><span class="tok-kw">boolean</span> hasNext()
+<span class="tok-typ">Batch</span> next()</code></pre>
+
+        <pre class="code"><code><span class="tok-kw">int</span> rowCount()
+<span class="tok-kw">int</span> columnCount()
+<span class="tok-typ">String</span>[] columnNames()
+<span class="tok-typ">ColumnView</span> column(<span class="tok-kw">int</span> ordinal)
+<span class="tok-typ">ColumnView</span> column(<span class="tok-typ">String</span> name)
+<span class="tok-typ">Row</span> row(<span class="tok-kw">int</span> index)</code></pre>
+
+        <p class="between"><code>ColumnView</code> exposes one column of a batch: <code>name()</code>, <code>kind()</code>, <code>present()</code>, and typed value arrays — <code>intValues()</code>, <code>longValues()</code>, <code>doubleValues()</code>, <code>floatValues()</code>, <code>boolValues()</code>, <code>stringValues()</code>, <code>dateDays()</code>, <code>timestampMicros()</code>, <code>timeMicros()</code>, <code>decimalUnscaled()</code>, <code>binaryValues()</code>, <code>uuidMsbs()</code>, <code>uuidLsbs()</code>.</p>
+
+        <h2 id="queryoptions"><code>QueryOptions</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">QueryOptions</span>.<span class="tok-typ">Builder</span> builder()
+<span class="tok-typ">QueryOptions</span> build()</code></pre>
+
+        <p class="between">Builder methods, each returning the builder: <code>memoryLimitBytes(long)</code>, <code>maxInputRows(long)</code>, <code>maxResultRows(long)</code>, <code>timeout(Duration)</code>, <code>cancellation(Cancellation)</code>. All default to unset. See <a href="performance.html#options">Performance</a>.</p>
+
+        <h2 id="cancellation"><code>Cancellation</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">Cancellation</span> create()
+<span class="tok-kw">void</span> cancel()
+<span class="tok-kw">boolean</span> isCancelled()</code></pre>
+
+        <h2 id="tablesource"><code>TableSource</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">abstract</span> <span class="tok-kw">class</span> <span class="tok-typ">TableSource</span> {
+  <span class="tok-kw">abstract</span> <span class="tok-typ">Columns</span> columns();
+  <span class="tok-typ">Long</span> estimatedRows();                    <span class="tok-com">// default null</span>
+  <span class="tok-kw">abstract</span> <span class="tok-typ">Iterator</span>&lt;<span class="tok-typ">Object</span>[]&gt; read(<span class="tok-typ">String</span>[] projection, <span class="tok-typ">Long</span> limit);
+}</code></pre>
+
+        <p class="between">Subclass it, name the columns with <code>columns()</code>, and return boxed rows from <code>read()</code>. Register the subclass with <code>Table.from(source)</code>. A scan runs when an action runs; <code>projection</code> is null when every column is read, <code>limit</code> is null when there is no hint.</p>
+
+        <h2 id="measured-and-executionmetrics"><code>Measured</code> and <code>ExecutionMetrics</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">T</span> result()
+<span class="tok-typ">ExecutionMetrics</span> metrics()
+
+<span class="tok-kw">long</span> wallNanos()
+<span class="tok-typ">Long</span> outputRows()
+<span class="tok-kw">long</span> peakAccountedBytes()
+<span class="tok-kw">long</span> spillFileCount()
+<span class="tok-kw">long</span> spillByteCount()
+<span class="tok-kw">long</span> publishedBatches()
+<span class="tok-kw">boolean</span> columnarPath()
+<span class="tok-typ">String</span> queryId()
+<span class="tok-kw">long</span> inputRows()
+<span class="tok-kw">int</span> fallbackCount()</code></pre>
+
+        <h2 id="metricslistener"><code>MetricsListener</code></h2>
+
+        <pre class="code"><code>interface <span class="tok-typ">MetricsListener</span> {
+  <span class="tok-kw">void</span> onQueryStart(<span class="tok-typ">String</span> queryId);
+  <span class="tok-kw">void</span> onQueryEnd(<span class="tok-typ">String</span> queryId, <span class="tok-typ">ExecutionMetrics</span> metrics);
+  <span class="tok-kw">void</span> onSpill(<span class="tok-typ">String</span> queryId, <span class="tok-kw">long</span> bytes);
+  <span class="tok-kw">void</span> onFallback(<span class="tok-typ">String</span> queryId, <span class="tok-typ">String</span> reason);
+}</code></pre>
+
+        <p class="between">Register with <code>MetricsListeners.register(listener)</code> and remove with <code>MetricsListeners.unregister(listener)</code>. All callbacks have empty defaults.</p>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="api-core.html">&larr; API: core</a></span>
+          <span><a href="api-java-io.html">API: javaapi I/O &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>User Guide</h2>
+          <ul>
+            <li><a href="guide.html">User Guide</a></li>
+            <li><a href="datasets.html">Datasets and tables</a></li>
+            <li><a href="transformations.html">Transformations</a></li>
+            <li><a href="joins.html">Joins</a></li>
+            <li><a href="types.html">Types and nulls</a></li>
+            <li><a href="io.html">I/O and Parquet</a></li>
+            <li><a href="performance.html">Performance</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>Reference</h2>
+          <ul>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>API Guide</h2>
+          <ul>
+            <li><a href="api-dataset.html">API: api</a></li>
+            <li><a href="api-sql.html">API: sql</a></li>
+            <li><a href="api-io.html">API: io and parquet</a></li>
+            <li><a href="api-core.html">API: core</a></li>
+            <li><a href="api-java.html">API: javaapi</a></li>
+            <li><a href="api-java-io.html">API: javaapi I/O</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#table">Table</a></li>
+            <li><a href="#columns">Columns</a></li>
+            <li><a href="#row">Row</a></li>
+            <li><a href="#engine">ScarletEngine</a></li>
+            <li><a href="#cursor-batch-columnview">Cursor, Batch, ColumnView</a></li>
+            <li><a href="#queryoptions">QueryOptions</a></li>
+            <li><a href="#cancellation">Cancellation</a></li>
+            <li><a href="#tablesource">TableSource</a></li>
+            <li><a href="#measured-and-executionmetrics">Measured and ExecutionMetrics</a></li>
+            <li><a href="#metricslistener">MetricsListener</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>
