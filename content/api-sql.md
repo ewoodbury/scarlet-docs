@@ -1,4 +1,4 @@
-# API: `com.ewoodbury.scarlet.sql`
+# `com.ewoodbury.scarlet.sql`
 
 SQL entry points. See the [SQL guide](sql.html) for supported statements and examples.
 

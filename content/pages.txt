@@ -22,7 +22,9 @@ java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the 
 benchmarks | Cross-engine results | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
 
 ## API Guide
-api-dataset | API: api | Dataset, Column, Table, and ScarletEngine.
-api-sql | API: sql | Sql, PreparedQuery, SqlParam, and QueryResult.
-api-io | API: io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
-api-core | API: core | Row, Cell, QueryOptions, TableSource, and errors.
+api-dataset | api | Dataset, Column, Table, and ScarletEngine.
+api-sql | sql | Sql, PreparedQuery, SqlParam, and QueryResult.
+api-io | io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
+api-core | core | Row, Cell, QueryOptions, TableSource, and errors.
+api-java | javaapi | Table, Row, engine, options, and metrics.
+api-java-io | javaapi I/O | SQL, CSV, NDJSON, JDBC, and Parquet entry points.

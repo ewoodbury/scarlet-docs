@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>javaapi.sql, javaapi.io, javaapi.parquet — Scarlet docs</title>
+  <meta name="description" content="SQL, CSV, NDJSON, JDBC, and Parquet entry points.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="header">
+      <p class="title"><a href="../index.html"><svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M4.75 9.5l22.5 13M27.25 9.5 4.75 22.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/></svg>Scarlet</a></p>
+      <div class="header__right">
+        <p class="tagline">A columnar query engine for the JVM</p>
+        <nav class="topnav" aria-label="Primary">
+          <a href="index.html">Docs</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="https://github.com/ewoodbury/scarlet">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main id="main">
+        <p class="breadcrumb"><a href="index.html">Docs</a> / javaapi.sql, javaapi.io, javaapi.parquet</p>
+        <h1 class="doc-title"><code>javaapi.sql</code>, <code>javaapi.io</code>, <code>javaapi.parquet</code></h1>
+        <p class="doc-intro">Java SQL, I/O, and Parquet entry points. See the <a href="sql.html">SQL guide</a> and the <a href="io.html">I/O guide</a> for statements and formats.</p>
+
+        <h2 id="javaapi-sql-sql"><code>javaapi.sql.Sql</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">QueryResult</span> run(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables)
+<span class="tok-typ">QueryResult</span> run(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params)</code></pre>
+
+        <p class="between">Parameters are plain Java values: <code>null</code>, <code>Integer</code>/<code>Long</code>/<code>Short</code>/<code>Byte</code>, <code>Double</code>/<code>Float</code>, <code>Boolean</code>, <code>String</code>, <code>byte[]</code>, <code>UUID</code>, <code>LocalDate</code>, <code>LocalTime</code>, <code>LocalDateTime</code>, <code>Instant</code>. They bind as data, never parsed as SQL.</p>
+
+        <h2 id="javaapi-sql-engine"><code>javaapi.sql.Engine</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">Engine</span> create()
+<span class="tok-typ">Engine</span> create(<span class="tok-typ">ExecutorService</span> executor)
+<span class="tok-typ">PreparedQuery</span> prepare(<span class="tok-typ">String</span> sql)
+<span class="tok-typ">QueryResult</span> sql(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables)
+<span class="tok-typ">QueryResult</span> sql(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">QueryResult</span> sql(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params)
+<span class="tok-typ">QueryResult</span> sql(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">String</span> sql, <span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params)
+<span class="tok-kw">void</span> close()</code></pre>
+
+        <p class="between">An isolated engine for SQL. A borrowed executor keeps running when the engine closes. <code>close</code> is idempotent.</p>
+
+        <h2 id="javaapi-sql-preparedquery"><code>javaapi.sql.PreparedQuery</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">QueryResult</span> run(<span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables)
+<span class="tok-typ">QueryResult</span> run(<span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params, <span class="tok-typ">QueryOptions</span> options)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables)
+<span class="tok-typ">String</span> explain(<span class="tok-typ">Map</span>&lt;<span class="tok-typ">String</span>, <span class="tok-typ">Table</span>&gt; tables, <span class="tok-typ">List</span>&lt;?&gt; params)</code></pre>
+
+        <p class="between">Parse once with <code>Engine.prepare</code>; run many times with different tables and parameters.</p>
+
+        <h2 id="javaapi-sql-queryresult"><code>javaapi.sql.QueryResult</code></h2>
+
+        <pre class="code"><code><span class="tok-kw">boolean</span> isScalar()
+<span class="tok-kw">long</span> scalarValue()                       <span class="tok-com">// scalar aggregate; refuses a row result</span>
+<span class="tok-typ">Row</span>[] rows()                             <span class="tok-com">// row result; refuses a scalar</span>
+<span class="tok-typ">Cursor</span> openCursor()                      <span class="tok-com">// row result; refuses a scalar</span>
+<span class="tok-typ">Stream</span>&lt;<span class="tok-typ">Row</span>&gt; stream()                     <span class="tok-com">// row result; refuses a scalar</span>
+&lt;<span class="tok-typ">R</span>&gt; <span class="tok-typ">List</span>&lt;<span class="tok-typ">R</span>&gt; as(<span class="tok-typ">Class</span>&lt;<span class="tok-typ">R</span>&gt; recordClass)     <span class="tok-com">// row result as records; refuses a scalar</span></code></pre>
+
+        <h2 id="javaapi-io-io"><code>javaapi.io.Io</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">Table</span> readCsv(<span class="tok-typ">Path</span> path, <span class="tok-typ">Columns</span> columns)
+<span class="tok-typ">Table</span> readCsv(<span class="tok-typ">Path</span> path, <span class="tok-typ">Columns</span> columns, <span class="tok-kw">char</span> delimiter)
+<span class="tok-typ">Table</span> readNdjson(<span class="tok-typ">Path</span> path, <span class="tok-typ">Columns</span> columns)
+<span class="tok-kw">void</span> writeCsv(<span class="tok-typ">Table</span> table, <span class="tok-typ">Path</span> path)
+<span class="tok-kw">void</span> writeCsv(<span class="tok-typ">Table</span> table, <span class="tok-typ">Path</span> path, <span class="tok-kw">char</span> delimiter)
+<span class="tok-kw">void</span> writeNdjson(<span class="tok-typ">Table</span> table, <span class="tok-typ">Path</span> path)</code></pre>
+
+        <p class="between">Reads return a lazy table; the schema comes from <code>Columns</code>.</p>
+
+        <h2 id="javaapi-io-jdbc"><code>javaapi.io.Jdbc</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">TableSource</span> source(<span class="tok-typ">ResultSet</span> resultSet)</code></pre>
+
+        <p class="between">A lazy source over a JDBC <code>ResultSet</code>; it takes ownership of the result set. Register it with <code>Table.from(source)</code>.</p>
+
+        <h2 id="javaapi-parquet-parquet"><code>javaapi.parquet.Parquet</code></h2>
+
+        <pre class="code"><code><span class="tok-typ">Table</span> read(<span class="tok-typ">Path</span> path, <span class="tok-typ">Columns</span> columns)
+<span class="tok-kw">void</span> write(<span class="tok-typ">Table</span> table, <span class="tok-typ">Path</span> path)
+<span class="tok-kw">void</span> write(<span class="tok-typ">Table</span> table, <span class="tok-typ">Path</span> path, <span class="tok-typ">Compression</span> compression)</code></pre>
+
+        <pre class="code"><code><span class="tok-kw">enum</span> <span class="tok-typ">Compression</span> { <span class="tok-typ">Uncompressed</span>, <span class="tok-typ">Snappy</span>, <span class="tok-typ">Zstd</span> }</code></pre>
+
+        <h2 id="example">Example</h2>
+
+        <pre class="code" data-source="examples/SqlEngine.java"><code><span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.<span class="tok-typ">Row</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.<span class="tok-typ">Table</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">Engine</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">PreparedQuery</span>;
+<span class="tok-kw">import</span> com.ewoodbury.scarlet.javaapi.sql.<span class="tok-typ">QueryResult</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">Arrays</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">List</span>;
+<span class="tok-kw">import</span> java.util.<span class="tok-typ">Map</span>;
+
+<span class="tok-kw">public</span> <span class="tok-kw">class</span> <span class="tok-typ">SqlEngine</span> {
+  <span class="tok-kw">public</span> <span class="tok-kw">static</span> <span class="tok-kw">void</span> main(<span class="tok-typ">String</span>[] args) {
+    <span class="tok-typ">Table</span> orders = <span class="tok-typ">Table</span>.builder()
+        .int32(<span class="tok-str">"customer"</span>, <span class="tok-kw">new</span> <span class="tok-kw">int</span>[] {<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>})
+        .int64(<span class="tok-str">"amount"</span>, <span class="tok-kw">new</span> <span class="tok-kw">long</span>[] {<span class="tok-num">40L</span>, <span class="tok-num">15L</span>, <span class="tok-num">20L</span>, <span class="tok-num">80L</span>, <span class="tok-num">5L</span>})
+        .build();
+
+    <span class="tok-kw">try</span> (<span class="tok-typ">Engine</span> engine = <span class="tok-typ">Engine</span>.create()) {
+      <span class="tok-typ">PreparedQuery</span> query = engine.prepare(
+          <span class="tok-str">"select customer, amount from orders where amount &gt; ? order by amount"</span>);
+      <span class="tok-typ">QueryResult</span> result = query.run(
+          <span class="tok-typ">Map</span>.of(<span class="tok-str">"orders"</span>, orders), <span class="tok-typ">List</span>.of(<span class="tok-num">19L</span>), com.ewoodbury.scarlet.javaapi.<span class="tok-typ">QueryOptions</span>.builder().build());
+      <span class="tok-kw">for</span> (<span class="tok-typ">Row</span> row : result.rows()) {
+        <span class="tok-typ">System</span>.out.println(<span class="tok-typ">Arrays</span>.toString(row.values()));
+      }
+    }
+  }
+}</code></pre>
+
+        <p class="between">Output:</p>
+
+        <pre class="code"><code>[<span class="tok-num">2</span>, <span class="tok-num">20</span>]
+[<span class="tok-num">1</span>, <span class="tok-num">40</span>]
+[<span class="tok-num">2</span>, <span class="tok-num">80</span>]</code></pre>
+
+        <nav class="doc-nav" aria-label="Docs pages">
+          <span><a href="api-java.html">&larr; javaapi</a></span>
+          <span><a href="index.html">Docs home &rarr;</a></span>
+        </nav>
+      </main>
+
+      <aside class="rail" aria-label="Documentation">
+        <section class="rail__block">
+          <h2>Documentation</h2>
+          <ul>
+            <li><a href="index.html">Docs home</a></li>
+            <li><a href="quickstart.html">Quickstart</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>User Guide</h2>
+          <ul>
+            <li><a href="guide.html">User Guide</a></li>
+            <li><a href="datasets.html">Datasets and tables</a></li>
+            <li><a href="transformations.html">Transformations</a></li>
+            <li><a href="joins.html">Joins</a></li>
+            <li><a href="types.html">Types and nulls</a></li>
+            <li><a href="io.html">I/O and Parquet</a></li>
+            <li><a href="performance.html">Performance</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>Reference</h2>
+          <ul>
+            <li><a href="execution.html">Execution</a></li>
+            <li><a href="sql.html">SQL</a></li>
+            <li><a href="java.html">Java</a></li>
+            <li><a href="benchmarks.html">Cross-engine results</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>API Guide</h2>
+          <ul>
+            <li><a href="api-dataset.html">api</a></li>
+            <li><a href="api-sql.html">sql</a></li>
+            <li><a href="api-io.html">io and parquet</a></li>
+            <li><a href="api-core.html">core</a></li>
+            <li><a href="api-java.html">javaapi</a></li>
+            <li><a href="api-java-io.html">javaapi I/O</a></li>
+            <li><a href="https://github.com/ewoodbury/scarlet">Source on GitHub</a></li>
+          </ul>
+        </section>
+        <section class="rail__block">
+          <h2>On this page</h2>
+          <ul>
+            <li><a href="#javaapi-sql-sql">javaapi.sql.Sql</a></li>
+            <li><a href="#javaapi-sql-engine">javaapi.sql.Engine</a></li>
+            <li><a href="#javaapi-sql-preparedquery">javaapi.sql.PreparedQuery</a></li>
+            <li><a href="#javaapi-sql-queryresult">javaapi.sql.QueryResult</a></li>
+            <li><a href="#javaapi-io-io">javaapi.io.Io</a></li>
+            <li><a href="#javaapi-io-jdbc">javaapi.io.Jdbc</a></li>
+            <li><a href="#javaapi-parquet-parquet">javaapi.parquet.Parquet</a></li>
+            <li><a href="#example">Example</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer &middot; MIT &middot; not on Maven Central yet</footer>
+  </div>
+</body>
+</html>
