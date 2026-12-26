@@ -85,7 +85,8 @@ def check() -> list[str]:
 
         if parser.h1_count != 1:
             errors.append(f"{rel}: expected one h1, found {parser.h1_count}")
-        if parser.script_count:
+        # The homepage alone may carry one script: the agent-copy button.
+        if parser.script_count and not (rel.as_posix() == "index.html" and parser.script_count == 1):
             errors.append(f"{rel}: contains a script tag")
         if len(parser.ids) != len(set(parser.ids)):
             errors.append(f"{rel}: duplicate id attribute")

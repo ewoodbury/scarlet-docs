@@ -2,6 +2,8 @@
 
 Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% on the JVM.
 
+AGENT-COPY-BUTTON
+
 ## Features
 
 - 100% Scala 3: no native extensions or JNI
@@ -94,3 +96,5 @@ Development principles:
 - Lazy by default: transformations build plans, actions run them.
 - Performance is consistently measured: `PerfCheck` compares columnar and row paths in CI.
 - Single node by design: no distributed scheduler or cost-based optimizer.
+
+AGENT-COPY-BUTTON
