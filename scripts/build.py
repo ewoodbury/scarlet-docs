@@ -25,6 +25,40 @@ FOOTER = (
     "Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer "
     "&middot; MIT &middot; not on Maven Central yet"
 )
+# Prompt copied by the homepage "Copy agent setup prompt" buttons.
+AGENT_PROMPT = (
+    "Please help me set up the Scarlet query engine for my project. "
+    "See the docs at https://scarletdev.com and the repo at "
+    "https://github.com/ewoodbury/scarlet. "
+    "Scarlet is 0.1.0-SNAPSHOT and not on Maven Central yet, so build from "
+    "source with 'sbt publishLocal' and add "
+    '"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT" to my build '
+    "(JDK 17+, Scala 3.10.1). "
+    "Prefer the typed Scala DataFrame API (Dataset, Table, Column) or SQL via "
+    "Sql.run over the same plans, and remember transformations are lazy until "
+    "an action runs them. Verify any example by compiling and running it, and "
+    "use explain() to check the chosen plan before optimizing."
+)
+AGENT_COPY_HTML = (
+    '<p class="agent-copy-wrap"><button type="button" class="agent-copy" '
+    'aria-label="Copy agent setup prompt">Copy agent setup prompt</button></p>'
+)
+AGENT_COPY_SCRIPT = (
+    "<script>\n"
+    f"const AGENT_PROMPT = {AGENT_PROMPT!r};\n"
+    "document.querySelectorAll('.agent-copy').forEach((button) => {\n"
+    "  button.addEventListener('click', async () => {\n"
+    "    try {\n"
+    "      await navigator.clipboard.writeText(AGENT_PROMPT);\n"
+    "      button.textContent = 'Copied!';\n"
+    "    } catch {\n"
+    "      button.textContent = 'Copy failed';\n"
+    "    }\n"
+    "    setTimeout(() => { button.textContent = 'Copy agent setup prompt'; }, 2000);\n"
+    "  });\n"
+    "});\n"
+    "</script>"
+)
 
 
 class BuildError(Exception):
@@ -798,6 +832,7 @@ def render_page(
     ]
     if home:
         body = body.replace('<p class="doc-intro">', '<p class="intro">', 1)
+        body = body.replace("<p>AGENT-COPY-BUTTON</p>", AGENT_COPY_HTML)
     elif info.slug != "index":
         lines.append(
             f'        <p class="breadcrumb"><a href="index.html">Docs</a> / {esc(parsed.title_plain)}</p>'
@@ -888,10 +923,10 @@ def render_page(
         "",
         f'    <footer class="footer">{FOOTER}</footer>',
         "  </div>",
-        "</body>",
-        "</html>",
-        "",
     ])
+    if home:
+        lines.append(AGENT_COPY_SCRIPT)
+    lines.extend(["</body>", "</html>", ""])
     return "\n".join(lines)
 
 
