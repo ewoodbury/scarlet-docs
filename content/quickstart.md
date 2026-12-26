@@ -2,6 +2,8 @@
 
 Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11.
 
+AGENT-COPY-BUTTON
+
 ## Build from source {#build}
 
 Run these from the repository root. `publishLocal` installs the publishable modules in your local Ivy repository; there is no Maven Central release yet.
@@ -18,47 +20,164 @@ Then add the umbrella dependency to your build:
 libraryDependencies += "com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"
 ```
 
+## The core idea {#idea}
+
+A `Dataset[A]` is a lazy, immutable collection. Transformations (`map`, `filter`, `reduceByKey`, joins) build a plan and run nothing; actions (`collect`, `count`, `take`, `first`, `sum`) execute the plan. A `Table` is a `Dataset[Row]`: rows of typed cells, built from `Column` factories. SQL runs over tables and builds the same plans as the Scala API.
+
 ## First Scala program {#scala}
 
-```scala
-import com.ewoodbury.scarlet.api.DistCollection
-
-val orders = DistCollection(
-  Seq("ada" -> 40, "ada" -> 15, "grace" -> 20, "grace" -> 80, "linus" -> 5),
-  numPartitions = 2
-)
-
-val totals = orders
-  .filter { case (_, amount) => amount >= 10 }
-  .map { case (customer, amount) => customer -> amount.toLong }
-  .reduceByKey(_ + _)
-
-totals.collect() // Seq("ada" -> 55L, "grace" -> 100L)
-```
-
-## First SQL query {#sql}
-
-`Sql.run` takes one SELECT statement and a map of table names to wide collections. Here `orders` is built from two typed columns, `customer` and `amount`:
+Key-value datasets come from plain collections. Filter, map, and reduce by key, then collect:
 
 ```scala
-import com.ewoodbury.scarlet.api.DistCollection
-import com.ewoodbury.scarlet.core.WideInput
-import com.ewoodbury.scarlet.sql.{Sql, SqlResult}
+import com.ewoodbury.scarlet.api.Dataset
 
-val orders = DistCollection.ofColumns(
-  Vector(
-    WideInput.ints("customer", Array(1, 1, 2, 2, 3)),
-    WideInput.longs("amount", Array(40L, 15L, 20L, 80L, 5L))
-  ),
-  numPartitions = 2
-)
+object Totals:
+  def main(args: Array[String]): Unit =
+    val orders = Dataset.from(
+      Seq("ada" -> 40, "ada" -> 15, "grace" -> 20, "grace" -> 80, "linus" -> 5),
+    )
 
-Sql.run(
-  "select customer, sum(amount) as total from orders group by customer",
-  Map("orders" -> orders)
-) match
-  case SqlResult.Rows(rows) => rows.collect().foreach(row => println(row.cells))
-  case SqlResult.Value(total, _) => println(total)
+    val totals = orders
+      .filter { case (_, amount) => amount >= 10 }
+      .map { case (customer, amount) => customer -> amount.toLong }
+      .reduceByKey(_ + _)
+      .sortBy(_._1)
+
+    totals.collect().foreach { case (customer, total) => println(s"$customer: $total") }
 ```
 
-Using Java 17+? The [Java page](java.html) has build coordinates and a complete program.
+Output:
+
+```scala
+ada: 55
+grace: 100
+```
+
+`reduceByKey` needs an associative, commutative `op`; a null key is dropped. Unsorted order is unspecified, so sort before collecting when order matters. See [Transformations](transformations.html) and [Joins](joins.html).
+
+## Tables and columns {#tables}
+
+`Dataset.fromColumns` builds a table from typed `Column` factories. Every factory copies the caller's arrays; the `nullable*` variants take a `present` mask where `false` is a null cell.
+
+```scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+
+object Table:
+  def main(args: Array[String]): Unit =
+    val orders = Dataset.fromColumns(
+      Vector(
+        Column.int32("customer", Array(1, 1, 2, 2, 3)),
+        Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+        Column.utf8("note", Array("first", "second", "first", "second", "first")),
+      ),
+    )
+
+    println(s"rows: ${orders.count()}")
+    orders.collect().foreach(row => println(row.cells.mkString(" ")))
+```
+
+Output:
+
+```scala
+rows: 5
+Int32(1) Int64(40) Utf8(first)
+Int32(1) Int64(15) Utf8(second)
+Int32(2) Int64(20) Utf8(first)
+Int32(2) Int64(80) Utf8(second)
+Int32(3) Int64(5) Utf8(first)
+```
+
+See [Datasets and tables](datasets.html) and [Types and nulls](types.html) for the full kind list and null rules.
+
+## SQL {#sql}
+
+`Sql.run` takes one `SELECT` statement and a map of table names to tables. Row results come back as `QueryResult.Rows` holding a lazy `Dataset[Row]`; scalar aggregates come back as `QueryResult.Value`.
+
+```scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.core.Row
+import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
+
+object SqlTotals:
+  def main(args: Array[String]): Unit =
+    val orders = Dataset.fromColumns(
+      Vector(
+        Column.int32("customer", Array(1, 1, 2, 2, 3)),
+        Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+      ),
+    )
+    val tables = Map("orders" -> orders)
+
+    Sql.run(
+      "select customer, sum(amount) as total from orders group by customer order by customer",
+      tables,
+    ) match
+      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+      case QueryResult.Value(total, _) => println(total)
+
+    Sql.run("select count(*) from orders", tables) match
+      case QueryResult.Value(total, _) => println(s"count: $total")
+      case QueryResult.Rows(_) => println("unexpected rows")
+```
+
+Output:
+
+```scala
+Int32(1) Int64(55)
+Int32(2) Int64(100)
+Int32(3) Int64(5)
+count: 5
+```
+
+Supported: joins, grouping, windows, CTEs, set operations, and parameters via `Sql.prepare`. See [SQL](sql.html).
+
+## I/O {#io}
+
+Readers return `Dataset[Row]` tables; writers take a table and a path. The schema is always declared by the caller as a `Vector[ColumnField]`. Parquet lives in its own module, so add `"com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"` alongside the umbrella dependency. Parquet, CSV, and NDJSON round-trip through the same table:
+
+```scala
+import java.nio.file.Files
+
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
+import com.ewoodbury.scarlet.parquet.{ParquetReader, ParquetWriter}
+
+object ParquetRoundTrip:
+  def main(args: Array[String]): Unit =
+    val path = Files.createTempFile("orders", ".parquet")
+    val orders = Dataset.fromColumns(
+      Vector(
+        Column.int32("customer", Array(1, 1, 2)),
+        Column.int64("amount", Array(40L, 15L, 20L)),
+      ),
+    )
+    ParquetWriter.write(orders, path)
+
+    val schema = Vector(
+      ColumnField("customer", ColumnKind.Int32),
+      ColumnField("amount", ColumnKind.Int64),
+    )
+    ParquetReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    Files.deleteIfExists(path)
+```
+
+Output:
+
+```scala
+Int32(1) Int64(40)
+Int32(1) Int64(15)
+Int32(2) Int64(20)
+```
+
+See [I/O and Parquet](io.html).
+
+## Inspecting a plan {#explain}
+
+`explain()` returns the plan and the path the planner chooses, columnar or row fallback, without running user functions. Per-query bounds (memory, row limits, timeout) go on actions as `QueryOptions`. See [Performance](performance.html).
+
+## Where next {#next}
+
+- [User Guide](guide.html) for datasets, transformations, joins, and types.
+- [SQL](sql.html) for the statement set, windows, and parameters.
+- [API Reference](api-dataset.html) for every public type and method.
+- [Java](java.html) if you are calling Scarlet from Java 17+.

@@ -25,7 +25,7 @@ FOOTER = (
     "Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer "
     "&middot; MIT &middot; not on Maven Central yet"
 )
-# Prompt copied by the homepage "Copy agent setup prompt" buttons.
+# Prompt copied by the "Set up my agent" button on the Quickstart page.
 AGENT_PROMPT = (
     "Please help me set up the Scarlet query engine for my project. "
     "See the docs at https://scarletdev.com and the repo at "
@@ -41,7 +41,7 @@ AGENT_PROMPT = (
 )
 AGENT_COPY_HTML = (
     '<p class="agent-copy-wrap"><button type="button" class="agent-copy" '
-    'aria-label="Copy agent setup prompt">Copy agent setup prompt</button></p>'
+    'aria-label="Copy agent setup prompt">Set up my agent</button></p>'
 )
 AGENT_COPY_SCRIPT = (
     "<script>\n"
@@ -54,7 +54,7 @@ AGENT_COPY_SCRIPT = (
     "    } catch {\n"
     "      button.textContent = 'Copy failed';\n"
     "    }\n"
-    "    setTimeout(() => { button.textContent = 'Copy agent setup prompt'; }, 2000);\n"
+    "    setTimeout(() => { button.textContent = 'Set up my agent'; }, 2000);\n"
     "  });\n"
     "});\n"
     "</script>"
@@ -830,9 +830,9 @@ def render_page(
         '    <div class="layout">',
         '      <main id="main">',
     ]
+    body = body.replace("<p>AGENT-COPY-BUTTON</p>", AGENT_COPY_HTML)
     if home:
         body = body.replace('<p class="doc-intro">', '<p class="intro">', 1)
-        body = body.replace("<p>AGENT-COPY-BUTTON</p>", AGENT_COPY_HTML)
     elif info.slug != "index":
         lines.append(
             f'        <p class="breadcrumb"><a href="index.html">Docs</a> / {esc(parsed.title_plain)}</p>'
@@ -924,7 +924,7 @@ def render_page(
         f'    <footer class="footer">{FOOTER}</footer>',
         "  </div>",
     ])
-    if home:
+    if AGENT_COPY_HTML in body:
         lines.append(AGENT_COPY_SCRIPT)
     lines.extend(["</body>", "</html>", ""])
     return "\n".join(lines)
