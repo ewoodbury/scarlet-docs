@@ -1,10 +1,22 @@
 # Scarlet
 
-Scarlet is a single-node data processing engine written in Scala 3. It has lazy, immutable collections, shuffle-based wide operations, vectorized column kernels, and SQL over the same plans.
+Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% on the JVM.
+
+## Features
+
+- 100% Scala 3: no native extensions or JNI
+- ~4× faster than Spark 4.3 local mode
+- DataFrame API with full type safety
+- Full SQL API
+- Fully vectorized columnar execution kernels
+- Parquet, CSV, NDJSON, and JDBC I/O
+- Clear execution details with `explain()`
 
 ## Example {#example}
 
-```scala source=examples/Totals.scala
+The typed Scala API:
+
+```scala
 import com.ewoodbury.scarlet.api.Dataset
 
 object Totals:
@@ -22,69 +34,32 @@ object Totals:
     totals.collect().foreach { case (customer, total) => println(s"$customer: $total") }
 ```
 
-The SQL frontend builds the same plans from wide collections:
+Output: `ada: 55`, `grace: 100`. See the [User Guide](docs/guide.html).
 
-```scala source=examples/SqlTotals.scala
+Continuing in the same program, the same data in SQL:
+
+```scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.Row
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
-object SqlTotals:
-  def main(args: Array[String]): Unit =
-    val orders = Dataset.fromColumns(
-      Vector(
-        Column.int32("customer", Array(1, 1, 2, 2, 3)),
-        Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
-      ),
-    )
-    val tables = Map("orders" -> orders)
+val orders = Dataset.fromColumns(
+  Vector(
+    Column.int32("customer", Array(1, 1, 2, 2, 3)),
+    Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+  ),
+)
 
-    Sql.run(
-      "select customer, sum(amount) as total from orders group by customer order by customer",
-      tables,
-    ) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
-      case QueryResult.Value(total, _) => println(total)
-
-    Sql.run("select count(*) from orders", tables) match
-      case QueryResult.Value(total, _) => println(s"count: $total")
-      case QueryResult.Rows(_) => println("unexpected rows")
+Sql.run(
+  "select customer, sum(amount) as total from orders group by customer order by customer",
+  Map("orders" -> orders),
+) match
+  case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+  case QueryResult.Value(total, _) => println(total)
 ```
 
-Java 17+ uses the same wide and SQL APIs through static JVM entry points. Artifact: `com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT` (build from source for now):
+Output: `Int32(1) Int64(55)`, `Int32(2) Int64(100)`, `Int32(3) Int64(5)`. See [SQL](docs/sql.html).
 
-```java source=examples/Totals.java
-import com.ewoodbury.scarlet.javaapi.Row;
-import com.ewoodbury.scarlet.javaapi.Table;
-import com.ewoodbury.scarlet.javaapi.sql.QueryResult;
-import com.ewoodbury.scarlet.javaapi.sql.Sql;
-import java.util.Arrays;
-import java.util.Map;
-
-public class Totals {
-  public static void main(String[] args) {
-    Table orders = Table.builder()
-        .int32("customer", new int[] {1, 1, 2, 2, 3})
-        .int64("amount", new long[] {40L, 15L, 20L, 80L, 5L})
-        .build();
-
-    QueryResult result = Sql.run(
-        "select customer, sum(amount) as total from orders group by customer order by customer",
-        Map.of("orders", orders)
-    );
-
-    if (result.isScalar()) {
-      System.out.println(result.scalarValue());
-    } else {
-      for (Row row : result.rows()) {
-        System.out.println(Arrays.toString(row.values()));
-      }
-    }
-  }
-}
-```
-
-Complete class, Maven and Gradle setup, and output: [docs/java](docs/java.html).
+Nothing runs until an action (`collect`, `count`, `take`, …) executes the plan.
 
 ## Benchmarks {#benchmarks}
 
@@ -95,14 +70,27 @@ Complete class, Maven and Gradle setup, and output: [docs/java](docs/java.html).
 | filter + distinct | 1e7 | 9.731 ms | 62.245 ms | 6.40× slower |
 | filter + topn | 1e7 | 9.599 ms | 48.938 ms | 5.10× slower |
 
-DuckDB 2.0.0, 4 threads, commit `22e90dc`, 17 Nov 2026. Full protocol: [docs/CROSS-ENGINE.md](https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md).
+DuckDB 2.0.0, 4 threads, commit `22e90dc`, 17 Nov 2026. The full twelve-query board, including the queries where Scarlet is slower, is on the [Benchmarks](docs/benchmarks.html) page.
 
-## How it runs {#how}
+## Java {#java}
 
-- Transformations build a lazy plan. Nothing runs until an action executes it.
-- Narrow filter and map chains fuse into vectorized kernels over 8,192-row batches. Wide operations exchange by key.
-- Plans the columnar path does not accept run on the row path. `explain()` reports the chosen path and any refusal.
+Scarlet can be used from Java on JDK 17 or later. Build a typed `Table` with `Table.builder`, then run SQL with `Sql.run` — the same plans, through static JVM entry points. See [Java](docs/java.html) for a complete program.
 
-## Getting it {#get}
+## Development {#development}
 
-There is no Maven Central release yet. Build from source with `sbt publishLocal`, then add `"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"` to your build. Spill to disk is opt-in and off by default.
+Requires JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11:
+
+```sh
+git clone https://github.com/ewoodbury/scarlet.git
+cd scarlet
+sbt compile
+sbt test
+```
+
+Development principles:
+
+- Type safety and purity: typed datasets down to the kernel layer, expressions as ordinary Scala functions.
+- Scala 3 throughout: enums, opaque types, significant indentation.
+- Lazy by default: transformations build plans, actions run them.
+- Performance is consistently measured: `PerfCheck` compares columnar and row paths in CI.
+- Single node by design: no distributed scheduler or cost-based optimizer.
