@@ -19,6 +19,8 @@ DOCS = ROOT / "docs"
 PAGES_FILE = CONTENT / "pages.txt"
 
 GITHUB_URL = "https://github.com/ewoodbury/scarlet"
+SITE_URL = "https://scarletdev.com"
+OG_IMAGE = f"{SITE_URL}/og-image.png"
 FOOTER = (
     "Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer "
     "&middot; MIT &middot; not on Maven Central yet"
@@ -757,6 +759,21 @@ def render_page(
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         f"  <title>{esc(page_title)}</title>",
         f'  <meta name="description" content="{attr(info.description)}">',
+        f'  <meta property="og:site_name" content="Scarlet">',
+        f'  <meta property="og:title" content="{attr(page_title)}">',
+        f'  <meta property="og:description" content="{attr(info.description)}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{SITE_URL}/{"index.html" if home else f"docs/{info.slug}.html"}">',
+        f'  <meta property="og:image" content="{OG_IMAGE}">',
+        '  <meta property="og:image:width" content="1200">',
+        '  <meta property="og:image:height" content="630">',
+        '  <meta property="og:image:alt" content="Scarlet logo">',
+        '  <meta name="twitter:card" content="summary_large_image">',
+        f'  <meta name="twitter:title" content="{attr(page_title)}">',
+        f'  <meta name="twitter:description" content="{attr(info.description)}">',
+        f'  <meta name="twitter:image" content="{OG_IMAGE}">',
+        '  <meta name="twitter:site" content="@etmwo">',
+        '  <meta name="twitter:creator" content="@etmwo">',
         f'  <link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">',
         f'  <link rel="stylesheet" href="{prefix}style.css">',
         "</head>",
@@ -916,7 +933,7 @@ def build_all() -> dict[Path, str]:
     home_path = CONTENT / "home.md"
     if home_path.exists():
         home_info = PageInfo(
-            "home", "Home", "Scarlet is a single-node, columnar query engine written in Scala 3."
+            "home", "Home", "Scarlet is a single-node, accelerated, columnar query engine written in Scala 3."
         )
         home_parsed = parse_source(home_info)
         outputs[ROOT / "index.html"] = render_page(
