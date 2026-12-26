@@ -163,7 +163,7 @@ p {
 }
 
 .agent-copy {
-  padding: 6px 12px;
+  padding: 3px 8px;
   border: 1px solid var(--ink);
   border-radius: 4px;
   background: var(--panel, #fff);
