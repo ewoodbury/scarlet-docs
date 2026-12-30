@@ -7,7 +7,7 @@ A `Dataset[A]` is a lazy, immutable collection of elements of type `A`. Transfor
 The `Dataset` companion builds datasets from in-memory data:
 
 - `Dataset.from(data)` — one partition, in input order.
-- `Dataset.ofInts`, `ofLongs`, `ofBools`, `ofStrings`, `ofDoubles`, `ofFloats`, `ofIntPairs`, `ofLongPairs` — one partition copied from primitive arrays. The caller's arrays are not retained.
+- `Dataset.ofInts`, `ofLongs`, `ofBools`, `ofStrings`, `ofDoubles`, `ofFloats`, `ofIntPairs`, `ofLongPairs` — one partition copied from arrays. The caller's arrays are not retained.
 - `Dataset.fromRecords(values)` — a table of case-class values. Columns are the fields, in declaration order; `Option` fields are nullable.
 - `Dataset.fromColumns(columns)` — a table built from `Column` factories, in one partition.
 - `Dataset.fromSource(source)` — a lazy scan of a `TableSource`; rows are read when an action runs.
@@ -35,7 +35,7 @@ Actions run the plan and return a result:
 - `reduce(op)` folds all elements with `op`, or throws `NoSuchElementException` on an empty dataset.
 - `sum` sums an `Int`, `Long`, `Double`, or `Float` dataset.
 - `explain()` returns a plan description without running user functions.
-- `collectColumns()` and `openColumns()` return columnar batches for a `Table`.
+- `collectColumns()` returns columnar batches for a `Table`; `openColumns()` returns a `ColumnarCursor` over them.
 
 ## Example {#example}
 
