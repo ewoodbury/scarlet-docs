@@ -35,7 +35,7 @@ object CsvRoundTrip:
 
 Output:
 
-```scala
+```text
 customer,amount\n1,40\n1,15\n2,20
 Int32(1) Int64(40)
 Int32(1) Int64(15)
@@ -84,7 +84,7 @@ object ParquetRoundTrip:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(40)
 Int32(1) Int64(15)
 Int32(2) Int64(20)
