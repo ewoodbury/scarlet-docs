@@ -154,7 +154,7 @@ Immutable byte run; `toArray` returns a copy.
 ## Errors
 
 ```scala
-trait ScarletException extends NonRetryable
+trait ScarletException
 trait ScarletUserException extends ScarletException
 trait ScarletUnsupportedException extends ScarletException
 trait ScarletResourceException extends ScarletException

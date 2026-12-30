@@ -11,7 +11,7 @@ String explain(String sql, Map<String, Table> tables)
 String explain(String sql, Map<String, Table> tables, List<?> params)
 ```
 
-Parameters are plain Java values: `null`, `Integer`/`Long`/`Short`/`Byte`, `Double`/`Float`, `Boolean`, `String`, `byte[]`, `UUID`, `LocalDate`, `LocalTime`, `LocalDateTime`, `Instant`. They bind as data, never parsed as SQL.
+Parameters are plain Java values: `null`, `Integer`/`Long`/`Short`/`Byte`, `Double`/`Float`, `Boolean`, `String`, `byte[]`, `UUID`, `LocalDate`, `LocalTime`, `LocalDateTime`, `Instant`, `BigDecimal` (integer-valued, scale 0). They bind as data, never parsed as SQL.
 
 ## `javaapi.sql.Engine`
 
@@ -119,7 +119,7 @@ public class SqlEngine {
 
 Output:
 
-```java
+```text
 [2, 20]
 [1, 40]
 [2, 80]

@@ -65,7 +65,7 @@ public class Totals {
 
 ## Output {#output}
 
-```scala
+```text
 [1, 55]
 [2, 100]
 [3, 5]
@@ -75,4 +75,4 @@ The Java entry points are in `com.ewoodbury.scarlet.javaapi`. `Table.builder` bu
 
 ## Engines {#engines}
 
-`Engine.create()` makes an isolated engine that owns its runtime. Use it with `try`-with-resources; `close` is idempotent and an action after `close` fails. `Sql.run` without an engine uses the process-wide execution service. See [javaapi](api-java.html#engine).
+`ScarletEngine.create()` makes an isolated engine that owns its runtime. Use it with `try`-with-resources; `close` is idempotent and an action after `close` fails. `Sql.run` without an engine uses the process-wide execution service. See [javaapi](api-java.html#engine).

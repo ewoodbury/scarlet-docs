@@ -1,6 +1,6 @@
 # Quickstart
 
-Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11.
+Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11.
 
 AGENT-COPY-BUTTON
 
@@ -48,7 +48,7 @@ object Totals:
 
 Output:
 
-```scala
+```text
 ada: 55
 grace: 100
 ```
@@ -78,7 +78,7 @@ object Table:
 
 Output:
 
-```scala
+```text
 rows: 5
 Int32(1) Int64(40) Utf8(first)
 Int32(1) Int64(15) Utf8(second)
@@ -122,7 +122,7 @@ object SqlTotals:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(55)
 Int32(2) Int64(100)
 Int32(3) Int64(5)
@@ -163,7 +163,7 @@ object ParquetRoundTrip:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(40)
 Int32(1) Int64(15)
 Int32(2) Int64(20)

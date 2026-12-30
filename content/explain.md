@@ -1,6 +1,6 @@
 # Explain
 
-`explain()` shows what a query will do before it runs. It returns the plan, the path the planner chose, and the physical operators, without executing anything or calling a user function. Scala and SQL both build the same plan, so both can be explained the same way.
+`explain()` shows what a query will do before it runs. It returns the plan, the path the planner chose, and the physical operators, without executing anything or calling a user function. Scala and SQL plans are explained the same way.
 
 ## Scala {#scala}
 
@@ -18,7 +18,7 @@ object ExplainDemo:
 
 Output:
 
-```scala
+```text
 plan:
 RelOp
   Aggregate
@@ -67,7 +67,7 @@ Sql.explain(
 
 Output:
 
-```scala
+```text
 plan:
 RelOp
   Project
@@ -110,7 +110,7 @@ Dataset.from(Seq(1, 2, 3)).flatMap(x => Seq(x, x * 10)).explain()
 
 Output:
 
-```scala
+```text
 plan:
 FlatMapOp
   Source

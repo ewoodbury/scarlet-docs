@@ -39,12 +39,15 @@ Builder nullableDecimal(String name, int precision, int scale, long[] values, bo
 Builder decimal(String name, int precision, int scale, BigDecimal[] values)
 Builder nullableDecimal(String name, int precision, int scale, BigDecimal[] values, boolean[] present)
 Builder date(String name, int[] values)
+Builder nullableDate(String name, int[] values, boolean[] present)
 Builder date(String name, LocalDate[] values)
 Builder nullableDate(String name, LocalDate[] values, boolean[] present)
 Builder timestamp(String name, long[] values)
+Builder nullableTimestamp(String name, long[] values, boolean[] present)
 Builder timestamp(String name, Instant[] values)
 Builder nullableTimestamp(String name, Instant[] values, boolean[] present)
 Builder time(String name, long[] values)
+Builder nullableTime(String name, long[] values, boolean[] present)
 Builder time(String name, LocalTime[] values)
 Builder nullableTime(String name, LocalTime[] values, boolean[] present)
 Builder binary(String name, byte[][] values)
@@ -117,7 +120,7 @@ The constructor is private. Create one with `ScarletEngine.create()` or `Scarlet
 
 ## `Cursor`, `Batch`, `ColumnView`
 
-`Cursor` is an `Iterator<Batch>` and `AutoCloseable`; close it when done.
+`Cursor` behaves like an iterator over `Batch` values (`hasNext`/`next`) and is `AutoCloseable`; it does not implement `java.util.Iterator`. Close it when done.
 
 ```java
 boolean hasNext()
@@ -185,7 +188,7 @@ int fallbackCount()
 ## `MetricsListener`
 
 ```java
-interface MetricsListener {
+abstract class MetricsListener {
   void onQueryStart(String queryId);
   void onQueryEnd(String queryId, ExecutionMetrics metrics);
   void onSpill(String queryId, long bytes);
@@ -193,4 +196,4 @@ interface MetricsListener {
 }
 ```
 
-Register with `MetricsListeners.register(listener)` and remove with `MetricsListeners.unregister(listener)`. All callbacks have empty defaults.
+Extend `MetricsListener` and override the events you need. Register with `MetricsListeners.register(listener)` and remove with `MetricsListeners.unregister(listener)`. All callbacks have empty defaults.

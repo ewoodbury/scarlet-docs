@@ -31,11 +31,11 @@ def explain(tables: Map[String, Dataset[Row]], params: Seq[SqlParam]): String
 
 ```scala
 enum QueryResult:
-  case Value(result: Long, rows: Dataset[Row])
+  case Value(result: Option[Long], rows: Dataset[Row])
   case Rows(rows: Dataset[Row])
 ```
 
-`Value` is a scalar aggregate result; `Rows` holds a lazy `Dataset[Row]`. `Value`'s `rows` and `result` accessor are not public; match on the case instead.
+`Value` is a scalar aggregate result; `Rows` holds a lazy `Dataset[Row]`. `Value`'s `result` is an `Option[Long]`: `None` is SQL NULL, returned by `sum`, `min`, and `max` over an empty input. `Value`'s `rows` and `result` accessor are not public; match on the case instead.
 
 ```scala
 def as[A <: Product](using Mirror.ProductOf[A]): List[A]
