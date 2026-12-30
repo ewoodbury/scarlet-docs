@@ -4,18 +4,18 @@ Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% 
 
 ## Key features
 
-- **Fast single-node engine** — vectorized columnar execution, ~3× faster than local Spark 4.0.0 on TPC-H SF1.
-- **[SQL](docs/sql.html#supported) and type-safe datasets** — one engine runs both, and `explain()` shows what will run.
-- **100% Scala 3, pure JVM** — no native extensions, no JNI, no cluster; runs in-process in your app.
-- **Data I/O and controls** — Parquet, CSV, NDJSON, and JDBC readers and writers, lazy plans, and per-query memory, row, timeout, and cancellation limits.
+- Vectorized columnar engine, ~3× faster than local Spark 4.0.0 on TPC-H SF1.
+- Use [SQL](docs/sql.html#supported) or type-safe datasets; `explain()` shows the plan.
+- 100% Scala 3, pure JVM, in-process, no native extensions or JNI.
+- Parquet, CSV, NDJSON, and JDBC I/O, with query limits and cancellation.
 
 ## Built for the JVM
 
-- **Accelerated Scala and Java UDFs** — call your own JVM methods from SQL, or add them as `Dataset`/`Table` function columns, for every supported scalar type. No JNI or serialization; common signatures compile to hidden-class column loops.
-- **Fast startup** — Scarlet runs in-process: an existing JVM app skips the JVM start and pays the first-query cost once (about 250 ms, 170 ms with a JDK class archive), around 3 ms per query for the first few hundred, and under 1 ms once warm.
-- **Small footprint** — the umbrella pulls about 13 MB of Scarlet jars, with JSqlParser as its only third-party runtime dependency and no native libraries; `scarlet-io` and `scarlet-parquet` are optional add-ons.
-- **Java 17 API** — build `Table`s, run SQL, read `Row`s and columnar `Cursor`/`Batch` views, map result rows to records with `QueryResult.as`, and use prepared queries, cancellation, and per-query limits from Java or Kotlin.
-- **JVM-friendly runtime** — closeable isolated engines, caller-owned executors, `System.Logger` logging with no logging dependency, zero-dependency JFR events, and per-run metrics via `collectMeasured()` and `countMeasured()`.
+- Call Java and Scala methods from SQL and datasets, with no JNI.
+- About 250 ms first-query cost; under 1 ms once warm.
+- About 13 MB of jars, no native libraries, one third-party dependency.
+- Use Scarlet from Java or Kotlin: build tables, run SQL, read rows.
+- Closeable engines, caller-owned executors, JDK logging, JFR events, and per-run metrics.
 
 ## Example {#example}
 
