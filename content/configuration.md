@@ -1,10 +1,9 @@
 # Configuration
 
-Scarlet has two levels of configuration. Engine configuration is fixed when an
-engine is created: every engine runs on the default configuration, with four
-worker threads and 8192-row columnar batches. Per-query configuration is
-`QueryOptions`: bounds that apply to one action and never change the
-configuration for other queries. This page covers both.
+Every engine starts with the default configuration: four worker threads and
+8192-row columnar batches. `QueryOptions` sets bounds for one action without
+changing the configuration for other queries. This page covers engine defaults,
+per-query options, and spilling.
 
 ## Per-query options
 
@@ -34,11 +33,15 @@ The Java API builds the same five settings with a builder:
 import com.ewoodbury.scarlet.javaapi.QueryOptions;
 import java.time.Duration;
 
-QueryOptions options = QueryOptions.builder()
-    .memoryLimitBytes(64L * 1024L * 1024L)
-    .maxResultRows(10_000L)
-    .timeout(Duration.ofSeconds(30))
-    .build();
+public class ConfigureQuery {
+  public static void main(String[] args) throws Exception {
+    QueryOptions options = QueryOptions.builder()
+        .memoryLimitBytes(64L * 1024L * 1024L)
+        .maxResultRows(10_000L)
+        .timeout(Duration.ofSeconds(30))
+        .build();
+  }
+}
 ```
 
 Pass options to an action: `Dataset.collect(options)`,
@@ -94,7 +97,7 @@ keeps running. Actions after `close()` fail with `IllegalStateException`.
 
 ## Environment and system properties
 
-Only two external inputs affect defaults:
+Three external inputs affect defaults:
 
 - `SCARLET_TRACE_LOWERING=1` turns on lowering traces. Any other value, or an
   unset variable, leaves tracing off.
@@ -103,8 +106,12 @@ Only two external inputs affect defaults:
   or a size such as `-Dscarlet.memory.limit=4g`. It is read once, when the
   first query starts.
 
-There is no file, service loader, or other system property that overrides
-engine configuration.
+- The system property `scarlet.preload` controls background loading of the
+  classes used by the first SQL query. Set `-Dscarlet.preload=false` to turn
+  this loading off.
+
+There is no configuration file or service loader that overrides engine
+configuration.
 
 ## Example
 
@@ -120,6 +127,7 @@ val options = QueryOptions(
   maxResultRows = Some(10_000L),
 )
 
+val totals = Dataset.fromColumns(Vector(Column.int64("amount", Array(40L, 15L, 20L))))
 val rows = totals.collect(options)
 ```
 
