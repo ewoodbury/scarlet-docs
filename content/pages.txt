@@ -22,6 +22,7 @@ io | I/O and Parquet | CSV, NDJSON, Parquet, and JDBC readers and writers.
 performance | Performance | Reading explain output, per-query options, and measuring runs.
 errors | Errors | Public exception types, what each is raised for, and cancellation.
 explain | Explain | Example plans from explain(): columnar, SQL, and row fallback.
+configuration | Configuration | Per-query options, spill, threads, engines, and environment settings.
 
 ## API Reference
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
