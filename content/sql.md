@@ -19,7 +19,7 @@ val orders = Dataset.fromColumns(
 
 ## Run a query {#run}
 
-Row-returning statements produce `QueryResult.Rows`, holding a lazy `Dataset[Row]`. A scalar aggregate produces `QueryResult.Value`, holding a `Long`.
+Row-returning statements produce `QueryResult.Rows`, holding a lazy `Dataset[Row]`. A scalar aggregate produces `QueryResult.Value`, holding an `Option[Long]` (`None` is SQL NULL).
 
 ```scala source=examples/SqlTotals.scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
@@ -50,7 +50,7 @@ object SqlTotals:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(55)
 Int32(2) Int64(100)
 Int32(3) Int64(5)
@@ -92,7 +92,7 @@ object SqlWindows:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(15) Int64(1)
 Int32(1) Int64(40) Int64(2)
 Int32(2) Int64(20) Int64(1)
@@ -138,7 +138,7 @@ object SqlParams:
 
 Output:
 
-```scala
+```text
 Int32(2) Int64(20)
 Int32(1) Int64(40)
 Int32(2) Int64(80)
