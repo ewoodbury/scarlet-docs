@@ -1,6 +1,7 @@
-.PHONY: build serve check check-examples clean
+.PHONY: build serve check check-examples clean api
 
 PORT ?= 8000
+SCARLET_DIR ?= ../scarlet
 
 build:
 	python3 scripts/build.py
@@ -15,6 +16,9 @@ check: build
 # at the commit pinned in .github/workflows/examples.yml.
 check-examples:
 	python3 scripts/compile_examples.py --scarlet "$(SCARLET)"
+
+api:
+	python3 scripts/scaladoc.py --scarlet-dir $(SCARLET_DIR)
 
 clean:
 	rm -rf docs index.html

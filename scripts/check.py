@@ -100,6 +100,13 @@ def check() -> list[str]:
                 continue
             target = (page.parent / urllib.parse.unquote(href.split("#")[0])).resolve()
             if not target.exists():
+                # Scaladoc is generated after the lightweight site check in deployment.
+                if (
+                    target == (DOCS / "api" / "index.html").resolve()
+                    and not (DOCS / "api").exists()
+                    and "--require-api" not in sys.argv
+                ):
+                    continue
                 errors.append(f"{rel}: missing link target {href}")
 
         for asset in parser.assets:

@@ -29,6 +29,7 @@ user-functions | User functions | Calling your own JVM methods from SQL and from
 configuration | Configuration | Per-query options, spill, threads, engines, and environment settings.
 
 ## API Reference
+* Scala API | api/index.html
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
