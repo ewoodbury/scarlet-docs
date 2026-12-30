@@ -50,7 +50,7 @@ object SqlTotals:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(55)
 Int32(2) Int64(100)
 Int32(3) Int64(5)
@@ -92,7 +92,7 @@ object SqlWindows:
 
 Output:
 
-```scala
+```text
 Int32(1) Int64(15) Int64(1)
 Int32(1) Int64(40) Int64(2)
 Int32(2) Int64(20) Int64(1)
@@ -122,7 +122,7 @@ object SqlParams:
 
 Output:
 
-```scala
+```text
 Int32(2) Int64(20)
 Int32(1) Int64(40)
 Int32(2) Int64(80)
