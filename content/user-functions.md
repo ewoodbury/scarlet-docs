@@ -1,9 +1,6 @@
 # User functions
 
-Scarlet calls your own JVM methods from SQL and from `Dataset`/`Table` plans. For common
-signatures Scarlet generates a per-function hidden-class column loop; other signatures use a
-generic typed column loop. Neither path uses JNI or serialization between Scarlet and your code,
-and the method runs inside the engine's column loop on several query threads at once.
+Because Scarlet runs entirely on the JVM, you can reuse existing Scala and Java methods in SQL and in `Dataset` and `Table` queries. Scarlet calls your code directly while processing columns, on several query threads at once, with no JNI boundary and no serialization. Common method signatures run in a generated column loop; other supported signatures use a generic typed column loop.
 
 Functions are registered on one engine, never globally. Build an immutable `SqlFunctions` set
 once, pass it when the engine is created, and call the functions by name in SQL or through the
