@@ -7,14 +7,13 @@ it. Nothing runs until you ask for results.
 
 A `Dataset` is an immutable description of a query: a plan tree. The
 transformations (`filter`, `map`, `reduceByKey`, joins, sorting) only add
-nodes to that tree. An action — `collect()`, `count()`, `take(n)`, or
-`explain()` — runs the query. Building a dataset runs nothing, so the same
+nodes to that tree. An action such as `collect()`, `count()`, or `take(n)`
+runs the query; `explain()` describes the plan without running it. Building a dataset runs nothing, so the same
 dataset can be reused and combined freely; two datasets with the same shape
 are still two plans.
 
-SQL is a frontend onto the same planner: `Sql.run` builds a wide `Dataset`
-plan from a statement, so a SQL query and a `Dataset` query follow the same
-execution path.
+SQL is a frontend onto the same planner: one planner handles both SQL
+statements and `Dataset` transformations.
 
 ## Columnar execution, and the row fallback
 
