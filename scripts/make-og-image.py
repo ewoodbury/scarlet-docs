@@ -35,8 +35,8 @@ HTML = """<!doctype html>
       <p class="tagline">A single-node, accelerated query engine for the JVM</p>
       <ul class="points">
         <li>100% Scala 3: no native extensions or JNI</li>
-        <li>~3.7&times; faster than local Spark 4.3</li>
-        <li>Full SQL support</li>
+        <li>~3&times; faster than local Spark 4.0.0</li>
+        <li>SQL</li>
         <li>Type-safe datasets</li>
       </ul>
     </div>

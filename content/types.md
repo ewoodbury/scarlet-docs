@@ -19,9 +19,9 @@ A `Table` is an ordered list of named, typed columns. Each column has one kind. 
 | `Uuid` | `Column.uuid` | two 64-bit halves |
 | `Decimal(precision, scale)` | `Column.decimal` | scaled `Long`, not a double |
 
-Decimal precision runs from 1 through 18; scale runs from 0 through the precision. The stored `Long` is the unscaled value, multiplied by `10^scale`. A result that needs a 19th digit is refused.
+Decimal precision runs from 1 through 18; scale runs from 0 through the precision. The stored `Long` is the unscaled value: the decimal value multiplied by `10^scale`. A result that needs a 19th digit is refused.
 
-`Binary` and `Uuid` compare for equality and membership only. Ordering, sorting, grouping, and join keys refuse both.
+`Binary` and `Uuid` are usable as keys. Equality and hashing compare by value — the bytes, or both UUID halves. `Binary` orders as unsigned bytes, shorter prefix first; `Uuid` orders by the most significant 64-bit half as unsigned, then the least significant half as unsigned, with nulls last. Both work as `ORDER BY`, `GROUP BY`, and join keys, and as window `PARTITION BY` and `ORDER BY` keys. Grouping keeps one null group and an empty binary counts as its own group; join keys never match nulls.
 
 ## Cells {#cells}
 
@@ -33,9 +33,9 @@ Nullability is a property of the column, not of the value type. The `nullable*` 
 
 Nulls behave as follows:
 
-- A null key is dropped by `reduceByKey` and never matches in a join. See [Joins](joins.html#null-keys).
+- A null key is dropped by the pair `reduceByKey` and `groupByKey` operations and never matches in a join; a SQL `GROUP BY` keeps one null group instead. See [Joins](joins.html#null-keys).
 - A null cell compares equal in `intersect` and `except`.
-- In comparisons, a null does not pass. The full comparison rules are in the SQL guide.
+- In comparisons, a null does not pass, except `<> false` on a non-bool column, which keeps the null. The full comparison rules are in the SQL guide.
 
 ## From records {#records}
 

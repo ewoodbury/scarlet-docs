@@ -15,7 +15,7 @@ These are recorded cross-engine comparisons against DuckDB 2.0.0, not a CI gate.
 | filter + distinct | 1e7 | 9.731 ms | 62.245 ms | 6.40× slower |
 | filter + topn | 1e7 | 9.599 ms | 48.938 ms | 5.10× slower |
 
-Recorded 2026-11-17 on `sjc-gpu-01`, commit `22e90dc`, OpenJDK 21.0.13, 4 threads, spill on at a 64 MiB budget. DuckDB 2.0.0 in memory, five processes per size. Full protocol: [docs/CROSS-ENGINE.md](https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md).
+Recorded 2026-11-17 on `sjc-gpu-01`, commit `22e90dc`, OpenJDK 21.0.13, 4 threads, spill on at a 64 MiB budget. DuckDB 2.0.0 in memory, five processes per size; Scarlet one query per JVM. Full protocol: [docs/CROSS-ENGINE.md](https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md).
 
 ## Reading the numbers {#reading}
 
