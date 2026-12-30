@@ -8,9 +8,8 @@ Scarlet emits, what a query publishes, and how spill files are handled.
 ## Java Flight Recorder
 
 Scarlet emits six JFR events in the `Scarlet` category. The event classes
-are internal, but their names and fields are the public surface; a
-recording has no effect when no recorder is running, because each emit
-checks that the event type is enabled first.
+are internal; recordings expose the event names and fields below. Scarlet
+checks that an event type is enabled before emitting an event.
 
 | Event | Fields |
 | --- | --- |
@@ -29,9 +28,7 @@ jcmd <pid> JFR.dump name=scarlet filename=scarlet.jfr
 ```
 
 Play it back with `jfr view` or the Mission Control UI; the `scarlet.*`
-events appear under the `Scarlet` category. An event type registered
-after a recording starts still takes that recording's settings, so start
-the recording before the first query if you need all six events.
+events appear under the `Scarlet` category. Start the recording before the first query to capture all events.
 
 ## Query metrics
 
@@ -53,15 +50,17 @@ In Scala:
 ```scala
 import com.ewoodbury.scarlet.core.{QueryMetricsListener, QueryMetricsListeners}
 
-object LoggingListener extends QueryMetricsListener:
-  override def onQueryStart(queryId: String): Unit =
-    println(s"query $queryId started")
-  override def onSpill(queryId: String, bytes: Long): Unit =
-    println(s"query $queryId spilled $bytes bytes")
+object LoggingListener:
+  def main(args: Array[String]): Unit =
+    val listener = new QueryMetricsListener:
+      override def onQueryStart(queryId: String): Unit =
+        println(s"query $queryId started")
+      override def onSpill(queryId: String, bytes: Long): Unit =
+        println(s"query $queryId spilled $bytes bytes")
 
-QueryMetricsListeners.register(LoggingListener)
-// ... run queries ...
-QueryMetricsListeners.unregister(LoggingListener)
+    QueryMetricsListeners.register(listener)
+    println(Dataset.from(Seq(1, 2, 3)).count())
+    QueryMetricsListeners.unregister(listener)
 ```
 
 In Java, extend `MetricsListener` and register with `MetricsListeners`:
@@ -69,18 +68,32 @@ In Java, extend `MetricsListener` and register with `MetricsListeners`:
 ```java
 import com.ewoodbury.scarlet.javaapi.MetricsListeners;
 import com.ewoodbury.scarlet.javaapi.MetricsListener;
+import com.ewoodbury.scarlet.javaapi.ScarletEngine;
+import com.ewoodbury.scarlet.javaapi.Table;
 
-class LoggingListener extends MetricsListener {
+public class LoggingListener extends MetricsListener {
   @Override public void onQueryStart(String queryId) {
     System.out.println("query " + queryId + " started");
   }
   @Override public void onSpill(String queryId, long bytes) {
     System.out.println("query " + queryId + " spilled " + bytes + " bytes");
   }
-}
 
-MetricsListeners.register(new LoggingListener());
-// ... run queries ...
+  public static void main(String[] args) {
+    LoggingListener listener = new LoggingListener();
+    MetricsListeners.register(listener);
+    try {
+      Table table = Table.builder()
+          .int64("amount", new long[] {40L, 15L, 20L})
+          .build();
+      try (ScarletEngine engine = ScarletEngine.create()) {
+        System.out.println(engine.count(table));
+      }
+    } finally {
+      MetricsListeners.unregister(listener);
+    }
+  }
+}
 ```
 
 ## Logging
@@ -115,7 +128,7 @@ quota from the host.
 
 ## Sizing the JVM
 
-The defaults to size against are documented, not benchmarked here:
+The defaults are:
 
 - The shared memory pool is half the heap by default; set
   `-Dscarlet.memory.limit=60%` or a size such as `4g` to change it. It is
@@ -128,6 +141,5 @@ The defaults to size against are documented, not benchmarked here:
 
 General JVM advice (not Scarlet-specific): size the heap for the memory
 pool plus the host's own data and the JVM's metaspace and stacks, and
-use the GC your workload already runs on. Scarlet does not recommend
-GC flags or heap sizes, and this page does not invent benchmark numbers;
-measure with a measured action or JFR on your own workload first.
+use the garbage collector your workload already runs on. Measure your own
+workload with a measured action or JFR before changing these settings.
