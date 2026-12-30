@@ -65,7 +65,7 @@ public class Totals {
 
 ## Output {#output}
 
-```scala
+```text
 [1, 55]
 [2, 100]
 [3, 5]
