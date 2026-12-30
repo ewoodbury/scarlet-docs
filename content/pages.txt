@@ -21,6 +21,7 @@ types | Types and nulls | Column kinds, cells, decimal and date storage, and nul
 io | I/O and Parquet | CSV, NDJSON, Parquet, and JDBC readers and writers.
 performance | Performance | Reading explain output, per-query options, and measuring runs.
 explain | Explain | Example plans from explain(): columnar, SQL, and row fallback.
+operations | Operations | Monitoring with JFR and metrics, logging, spill files, and JVM sizing.
 
 ## API Reference
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
