@@ -23,6 +23,7 @@ performance | Performance | Reading explain output, per-query options, and measu
 explain | Explain | Example plans from explain(): columnar, SQL, and row fallback.
 
 ## API Reference
+* Scala API | api/index.html
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
