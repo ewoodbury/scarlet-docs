@@ -16,7 +16,7 @@ val doubled = kept.map { case (customer, amount) => customer -> amount * 2 }
 
 - `distinct()` keeps one copy of each element.
 - `union(other)` returns the elements of both datasets.
-- `intersect(other, all = false)` keeps left elements that also appear in `other`. With `all`, one copy is kept per matching pair.
+- `intersect(other, all = false)` keeps left elements that also appear in `other`. With `all`, the smaller multiplicity of each value is kept.
 - `except(other, all = false)` keeps left elements that do not appear in `other`. With `all`, multiplicities are subtracted.
 
 A null cell compares equal in `intersect` and `except`.

@@ -23,6 +23,7 @@ performance | Performance | Reading explain output, per-query options, and measu
 errors | Errors | Public exception types, what each is raised for, and cancellation.
 explain | Explain | Example plans from explain(): columnar, SQL, and row fallback.
 limits | Query limits | Memory and row limits, timeouts, cancellation, and retries.
+configuration | Configuration | Per-query options, spill, threads, engines, and environment settings.
 
 ## API Reference
 execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
