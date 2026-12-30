@@ -15,6 +15,23 @@ Matching keys emit the cartesian product of the two sides. The order of the resu
 
 A null key never matches. In an inner join, null keys are dropped on both sides. In an outer join, a null key on the kept side is emitted once with `None`, and a null key on the other side matches nothing.
 
+## Current limits {#limits}
+
+The `Dataset` joins above are the Scala API. SQL inner and left joins on int, long,
+decimal, date, timestamp, time, binary, and uuid keys work, and multi-table chains
+mixing inner and left joins agree. These SQL shapes are refused by name today:
+
+- A join key that is text: `ON t.name = u.name` is refused, and so are correlated
+  `EXISTS` and scalar subqueries that match on a text column.
+- An `ON` bound with arithmetic or an offset, such as `c2.year = c1.year - 1` for a
+  year-over-year self join.
+- An `ON` clause with two key equalities joined by `AND`.
+- `select *` over a self join: the right side's key column is dropped from the output.
+- A full join, and a right join.
+
+Use `reduceByKey` or SQL with qualified column names for the shapes that work, and
+check the refusal message when a shape is not listed here.
+
 ## Example {#example}
 
 ```scala source=examples/Joins.scala
