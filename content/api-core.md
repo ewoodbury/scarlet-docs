@@ -163,9 +163,7 @@ trait ScarletCancelledException extends ScarletException
 final class ScarletUserFailure(message: String)
 final class ScarletUnsupportedFailure(message: String)
 final class ScarletCancellationException(message: String)
-final class MemoryLimitExceededException:
-  val limitBytes: Long
-  val observedBytes: Long
+final class MemoryLimitExceededException(val limitBytes: Long, val observedBytes: Long)
 final class RowLimitExceededException(val limitRows: Long, val observedRows: Long, input: Boolean)
 ```
 
