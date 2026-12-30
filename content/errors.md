@@ -1,8 +1,7 @@
 # Errors
 
-Every failure a public Scarlet call can throw has a public name a host can catch. Bad input,
-unsupported statements, resource limits, cancellation, and timeouts are separate categories, and
-retrying a Scarlet failure does not succeed: the same call fails the same way. Catch the specific
+Scarlet reports bad input, unsupported statements, resource limits, cancellation, and timeouts
+as separate categories. Retrying a `ScarletException` does not succeed: the same call fails the same way. Catch the specific
 type when you want to react to one kind; catch `IllegalArgumentException` when any bad-input or
 unsupported failure should be handled the same.
 
@@ -33,6 +32,8 @@ observed count. Both extend `IllegalArgumentException`, so a host that only dist
 import com.ewoodbury.scarlet.core.{QueryOptions, ScarletUserException}
 import com.ewoodbury.scarlet.sql.Sql
 
+val t = Dataset.fromColumns(Vector(Column.int64("n", Array(1L, 20L))))
+val tables = Map("t" -> t)
 try Sql.run("select n from t where n > 10", tables)
 catch
   case _: ScarletUserException => println("bad input, syntax, or schema")
@@ -53,14 +54,26 @@ token.cancel() // from another thread: the query fails with CancellationExceptio
 
 ## Catching in Java {#java}
 
-```java
-import com.ewoodbury.scarlet.core.ScarletUserException;
-import com.ewoodbury.scarlet.javaapi.sql.Sql;
+In Java, catch the concrete class, such as `ScarletUserFailure`, or the corresponding JDK exception.
 
-try {
-  Sql.run("select n from t where n > 10", tables);
-} catch (ScarletUserException e) {
-  System.out.println("bad input, syntax, or schema");
+```java
+import com.ewoodbury.scarlet.core.ScarletUserFailure;
+import com.ewoodbury.scarlet.javaapi.sql.Sql;
+import com.ewoodbury.scarlet.javaapi.Table;
+import java.util.Map;
+
+public class CatchErrors {
+  public static void main(String[] args) throws Exception {
+    Table table = Table.builder()
+        .int64("n", new long[] {1L, 20L})
+        .build();
+    Map<String, Table> tables = Map.of("t", table);
+    try {
+      Sql.run("select n from t where n > 10", tables);
+    } catch (ScarletUserFailure e) {
+      System.out.println("bad input, syntax, or schema");
+    }
+  }
 }
 ```
 
@@ -72,12 +85,16 @@ import com.ewoodbury.scarlet.javaapi.Cancellation;
 import com.ewoodbury.scarlet.javaapi.QueryOptions;
 import java.time.Duration;
 
-Cancellation cancellation = Cancellation.create();
-QueryOptions options = QueryOptions.builder()
-    .timeout(Duration.ofSeconds(30))
-    .cancellation(cancellation)
-    .build();
-cancellation.cancel(); // from another thread
+public class CancelQuery {
+  public static void main(String[] args) throws Exception {
+    Cancellation cancellation = Cancellation.create();
+    QueryOptions options = QueryOptions.builder()
+        .timeout(Duration.ofSeconds(30))
+        .cancellation(cancellation)
+        .build();
+    cancellation.cancel(); // from another thread
+  }
+}
 ```
 
 ## Retries
