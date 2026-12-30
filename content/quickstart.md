@@ -1,6 +1,6 @@
 # Quickstart
 
-Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11.
+Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.9.0 (3.10.1 is also built), and sbt 1.10.11.
 
 AGENT-COPY-BUTTON
 
@@ -133,7 +133,7 @@ Supported: joins, grouping, windows, CTEs, set operations, and parameters via `S
 
 ## I/O {#io}
 
-Readers return `Dataset[Row]` tables; writers take a table and a path. The schema is always declared by the caller as a `Vector[ColumnField]`. Parquet lives in its own module, so add `"com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"` alongside the umbrella dependency. Parquet, CSV, and NDJSON round-trip through the same table:
+Readers return `Dataset[Row]` tables; writers take a table and a path. A reader's schema is declared by the caller as a `Vector[ColumnField]`; the writer derives its schema from the collection's first row. Parquet lives in its own module, so add `"com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"` alongside the umbrella dependency. Parquet, CSV, and NDJSON round-trip through the same table:
 
 ```scala
 import java.nio.file.Files
