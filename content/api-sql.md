@@ -31,7 +31,7 @@ def explain(tables: Map[String, Dataset[Row]], params: Seq[SqlParam]): String
 
 ```scala
 enum QueryResult:
-  case Value(result: Long, rows: Dataset[Row])
+  case Value(result: Option[Long], rows: Dataset[Row])
   case Rows(rows: Dataset[Row])
 ```
 
