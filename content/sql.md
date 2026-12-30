@@ -108,7 +108,7 @@ Aggregates (plain and windowed): `count(*)`, `count(col)`, `sum(col)`, `avg(col)
 
 Text: `upper`/`lower` (also `ucase`/`lcase`), `trim`/`ltrim`/`rtrim`, `concat(...)`, `concat_ws(sep, ...)`, `reverse`, `length` (also `len`, `char_length`, `character_length`), `substring(s, from[, for])` (also `substr`), `position(needle IN source)`, `strpos(source, needle)` (also `instr`), `left`/`right(s, n)`, `repeat(s, n)`, `contains`, `starts_with` (also `prefix`), `ends_with` (also `suffix`), `lpad`/`rpad(s, n[, fill])`, `replace`, `translate`, `split_part(s, delimiter, index)`, `ascii`, `chr`, `md5`, and the `||` concatenation operator.
 
-Numeric: `abs`, `greatest(...)`, `least(...)`, `round(x[, digits])`, `trunc(x[, places])`, `floor`, `ceil` (also `ceiling`), `sign`, `sqrt`, `ln`, `log` (natural or two-argument), `log10`, `log2`, `cbrt`, `exp`, `power` (also `pow`), `pi()`, `mod(a, b)`.
+Numeric: `abs`, `greatest(...)`, `least(...)`, `round(x[, digits])`, `trunc(x[, places])`, `floor`, `ceil` (also `ceiling`), `sign`, `sqrt`, `ln`, `log` (base-10, or two-argument with a base), `log10`, `log2`, `cbrt`, `exp`, `power` (also `pow`), `pi()`, `mod(a, b)`.
 
 Date and time: `date_trunc('minute', col)`, `extract(part from expr)` and `date_part('part', expr)` for `year`, `month`, `day`, `hour`, `minute`, `second`, `dow`, `doy`, `quarter`, `week`, `isodow`, `isoyear`, `dayname`, `monthname`, `date_diff('day'|'month'|'year', start, end)` (also `datediff`), `epoch` and `epoch_ms`, `to_timestamp`, `make_date(year, month, day)`, `last_day(date)`, `strftime(col, format)`.
 
