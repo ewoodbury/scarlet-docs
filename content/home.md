@@ -2,15 +2,20 @@
 
 Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% on the JVM.
 
-## Features
+## Key features
 
-- 100% Scala 3: no native extensions or JNI
-- ~4× faster than Spark 4.3 local mode
-- DataFrame API with full type safety
-- Full SQL API
-- Fully vectorized columnar execution kernels
-- Parquet, CSV, NDJSON, and JDBC I/O
-- Clear execution details with `explain()`
+- **Fast single-node engine** — vectorized columnar execution, ~3× faster than local Spark 4.0.0 on TPC-H SF1.
+- **[SQL](docs/sql.html#supported) and type-safe datasets** — one engine runs both, and `explain()` shows what will run.
+- **100% Scala 3, pure JVM** — no native extensions, no JNI, no cluster; runs in-process in your app.
+- **Data I/O and controls** — Parquet, CSV, NDJSON, and JDBC readers and writers, lazy plans, and per-query memory, row, timeout, and cancellation limits.
+
+## Built for the JVM
+
+- **Accelerated Scala and Java UDFs** — call your own JVM methods from SQL, or add them as `Dataset`/`Table` function columns, for every supported scalar type. No JNI or serialization; common signatures compile to hidden-class column loops.
+- **Fast startup** — Scarlet runs in-process: an existing JVM app skips the JVM start and pays the first-query cost once (about 250 ms, 170 ms with a JDK class archive), around 3 ms per query for the first few hundred, and under 1 ms once warm.
+- **Small footprint** — the umbrella pulls about 13 MB of Scarlet jars, with JSqlParser as its only third-party runtime dependency and no native libraries; `scarlet-io` and `scarlet-parquet` are optional add-ons.
+- **Java 17 API** — build `Table`s, run SQL, read `Row`s and columnar `Cursor`/`Batch` views, map result rows to records with `QueryResult.as`, and use prepared queries, cancellation, and per-query limits from Java or Kotlin.
+- **JVM-friendly runtime** — closeable isolated engines, caller-owned executors, `System.Logger` logging with no logging dependency, zero-dependency JFR events, and per-run metrics via `collectMeasured()` and `countMeasured()`.
 
 ## Example {#example}
 
@@ -78,7 +83,7 @@ Scarlet can be used from Java on JDK 17 or later. Build a typed `Table` with `Ta
 
 ## Development {#development}
 
-Requires JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11:
+Requires JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11:
 
 ```sh
 git clone https://github.com/ewoodbury/scarlet.git
