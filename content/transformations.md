@@ -53,7 +53,7 @@ object Totals:
 
 Output:
 
-```scala
+```text
 ada: 55
 grace: 100
 ```
@@ -75,7 +75,7 @@ object Aggregate:
 
 Output:
 
-```scala
+```text
 count: 4
 sum: 155
 first three: 40, 15, 20
