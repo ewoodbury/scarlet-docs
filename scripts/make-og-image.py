@@ -29,7 +29,7 @@ HTML = """<!doctype html>
   ul.points li::before { content: ">"; color: #ff2400; font-weight: 700; margin-right: 14px; }
 </style></head><body>
   <div class="card">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 7l18 9-18 9Z" fill="currentColor"/></svg>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 7l14 9-14 9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="miter"/></svg>
     <div>
       <h1>Scarlet</h1>
       <p class="tagline">A single-node, accelerated query engine for the JVM</p>
