@@ -33,7 +33,7 @@ AGENT_PROMPT = (
     "Scarlet is 0.1.0-SNAPSHOT and not on Maven Central yet, so build from "
     "source with 'sbt publishLocal' and add "
     '"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT" to my build '
-    "(JDK 17+, Scala 3.10.1). "
+    "(JDK 17+, Scala 3.9.0). "
     "Prefer the typed Scala DataFrame API (Dataset, Table, Column) or SQL via "
     "Sql.run over the same plans, and remember transformations are lazy until "
     "an action runs them. Verify any example by compiling and running it, and "

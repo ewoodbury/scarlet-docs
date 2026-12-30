@@ -36,7 +36,7 @@ HTML = """<!doctype html>
       <ul class="points">
         <li>100% Scala 3: no native extensions or JNI</li>
         <li>~3.7&times; faster than local Spark 4.3</li>
-        <li>Full SQL support</li>
+        <li>SQL</li>
         <li>Type-safe datasets</li>
       </ul>
     </div>

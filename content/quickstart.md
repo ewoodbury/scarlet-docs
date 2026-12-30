@@ -1,6 +1,6 @@
 # Quickstart
 
-Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11.
+Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11.
 
 AGENT-COPY-BUTTON
 
