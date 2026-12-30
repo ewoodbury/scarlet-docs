@@ -5,7 +5,7 @@ memory, or too much time. Each limit has a public setting, a default, and an
 exception that names the limit and what was observed. This page covers the
 limits you can set and the ones you cannot, and how to recover from them.
 
-The exception types themselves are catalogued on the Errors page; this page
+The exception types themselves are catalogued on the [Errors](errors.html) page; this page
 is about the limits behind them.
 
 ## Memory limits
@@ -51,28 +51,26 @@ cancel. The action fails at its next checkpoint with
 
 ## Retries
 
-Task failures retry by default: three attempts with exponential backoff from
+Task failures retry by default: up to three retries with exponential backoff from
 one second to thirty seconds. Retries happen only for transient failures —
 `IOException`, `UncheckedIOException`, and a plain `TimeoutException` — and
-never for permanent ones: any `NonRetryable` failure (both limit exceptions
-above, and the query timeout), `InterruptedException`, or
-`CancellationException`.
+never for permanent ones: both limit exceptions above, query timeouts,
+`InterruptedException`, or `CancellationException`.
 
 ## Other numeric limits
 
 Decimals cap at precision and scale 18: a declared precision or scale past
-18 is refused. Empty collections, blank inputs, and malformed files fail at
-read time with the exception named in the Errors page.
+18 is refused. Malformed files are refused with an error naming the invalid input.
 
 ## Recovering
 
-Catch the limit exception and rerun with a changed option. The failed query
-leaves no partial result behind.
+Catch the limit exception and rerun with a changed option.
 
 ```scala
 import com.ewoodbury.scarlet.core.{QueryOptions, RowLimitExceededException}
 import scala.concurrent.duration.*
 
+val totals = Dataset.fromColumns(Vector(Column.int64("amount", Array(40L, 15L, 20L))))
 val first = QueryOptions(maxResultRows = Some(100L))
 val rows =
   try totals.collect(first)
@@ -84,11 +82,25 @@ val rows =
 ```java
 import com.ewoodbury.scarlet.core.RowLimitExceededException;
 import com.ewoodbury.scarlet.javaapi.QueryOptions;
+import com.ewoodbury.scarlet.javaapi.ScarletEngine;
+import com.ewoodbury.scarlet.javaapi.Table;
 
-QueryOptions first = QueryOptions.builder().maxResultRows(100L).build();
-try {
-  engine.collect(table, first);
-} catch (RowLimitExceededException e) {
-  engine.collect(table, QueryOptions.builder().maxResultRows(1_000L).build());
+public class RecoverFromLimit {
+  public static void main(String[] args) throws Exception {
+    ScarletEngine engine = ScarletEngine.create();
+    Table table = Table.builder()
+        .int64("amount", new long[] {40L, 15L, 20L})
+        .build();
+    try {
+      QueryOptions first = QueryOptions.builder().maxResultRows(100L).build();
+      try {
+        engine.collect(table, first);
+      } catch (RowLimitExceededException e) {
+        engine.collect(table, QueryOptions.builder().maxResultRows(1_000L).build());
+      }
+    } finally {
+      engine.close();
+    }
+  }
 }
 ```
