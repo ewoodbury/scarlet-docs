@@ -33,7 +33,7 @@ object Joins:
 
 Output:
 
-```scala
+```text
 1: 40 ada
 1: 15 ada
 2: 20 grace

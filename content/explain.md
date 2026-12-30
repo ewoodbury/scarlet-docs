@@ -18,7 +18,7 @@ object ExplainDemo:
 
 Output:
 
-```scala
+```text
 plan:
 RelOp
   Aggregate
@@ -67,7 +67,7 @@ Sql.explain(
 
 Output:
 
-```scala
+```text
 plan:
 RelOp
   Project
@@ -110,7 +110,7 @@ Dataset.from(Seq(1, 2, 3)).flatMap(x => Seq(x, x * 10)).explain()
 
 Output:
 
-```scala
+```text
 plan:
 FlatMapOp
   Source
