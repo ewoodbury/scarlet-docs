@@ -1,4 +1,4 @@
-.PHONY: build serve check clean
+.PHONY: build serve check check-examples clean
 
 PORT ?= 8000
 
@@ -10,6 +10,11 @@ serve:
 
 check: build
 	python3 scripts/check.py
+
+# Compiles every Scala and Java example. SCARLET is a checkout of ewoodbury/scarlet
+# at the commit pinned in .github/workflows/examples.yml.
+check-examples:
+	python3 scripts/compile_examples.py --scarlet "$(SCARLET)"
 
 clean:
 	rm -rf docs index.html
