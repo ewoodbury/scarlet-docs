@@ -1,0 +1,50 @@
+name: Compile examples
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+# The site workflow deploys Pages. This one only checks examples.
+permissions:
+  contents: read
+
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout docs
+        uses: actions/checkout@v4
+
+      - name: Check the site
+        run: make check
+
+      - name: Checkout Scarlet
+        uses: actions/checkout@v4
+        with:
+          repository: ewoodbury/scarlet
+          # Pinned so a docs change is checked against one Scarlet revision.
+          # Update this when an example has to follow a newer main.
+          ref: cfba7ebe2c9e3046b9395470d6849047e30fa29c
+          path: scarlet
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: sbt
+
+      - name: Set up sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Publish Scarlet locally
+        working-directory: scarlet
+        run: sbt -batch -J-Xmx3G publishLocal
+
+      - name: Compile documentation examples
+        run: python3 scripts/compile_examples.py --scarlet scarlet
