@@ -22,6 +22,7 @@ io | I/O and Parquet | CSV, NDJSON, Parquet, and JDBC readers and writers.
 performance | Performance | Reading explain output, per-query options, and measuring runs.
 errors | Errors | Public exception types, what each is raised for, and cancellation.
 explain | Explain | Example plans from explain(): columnar, SQL, and row fallback.
+concepts | Concepts | Lazy Datasets, columnar execution, the row fallback, and explain output.
 user-functions | User functions | Calling your own JVM methods from SQL and from Dataset and Table plans.
 configuration | Configuration | Per-query options, spill, threads, engines, and environment settings.
 
