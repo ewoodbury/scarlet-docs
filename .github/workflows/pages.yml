@@ -48,6 +48,9 @@ jobs:
       - name: Build Scaladoc into docs/api
         run: make api SCARLET_DIR=$GITHUB_WORKSPACE/scarlet
 
+      - name: Check site with generated Scaladoc
+        run: python3 scripts/check.py --require-api
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

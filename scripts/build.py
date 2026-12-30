@@ -883,7 +883,11 @@ def render_page(
         def rail_href(page: PageInfo) -> str:
             if home:
                 if page.external_href:
-                    return "index.html" if page.external_href == "../index.html" else page.external_href
+                    if page.external_href == "../index.html":
+                        return "index.html"
+                    if page.external_href.startswith(("http://", "https://")):
+                        return page.external_href
+                    return f"docs/{page.external_href}"
                 return f"docs/{page_href(page)}"
             return page.external_href or page_href(page)
 
