@@ -119,7 +119,7 @@ public class SqlEngine {
 
 Output:
 
-```java
+```text
 [2, 20]
 [1, 40]
 [2, 80]
