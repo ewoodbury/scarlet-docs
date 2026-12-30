@@ -58,7 +58,7 @@ object Table:
 
 Output:
 
-```scala
+```text
 rows: 5
 Int32(1) Int64(40) Utf8(first)
 Int32(1) Int64(15) Utf8(second)
