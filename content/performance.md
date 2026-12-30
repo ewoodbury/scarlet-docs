@@ -28,7 +28,7 @@ println(totals.explain())
 
 Pass options to an action, for example `dataset.collect(options)`, `dataset.count(options)`, or the four-argument `Sql.run`. A row result from a parameterized `Sql.run` keeps its options for later no-options actions unless the action is given its own.
 
-Spill to disk is opt-in and off by default. Per-query spill caps in `QueryOptions` apply only while spill is enabled.
+Spill to disk is opt-in and off by default. Spill caps are process-wide configuration, not per-query `QueryOptions`.
 
 ## Measuring {#measuring}
 
