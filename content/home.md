@@ -5,9 +5,9 @@ Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% 
 ## Features
 
 - 100% Scala 3: no native extensions or JNI
-- ~4× faster than Spark 4.3 local mode
+- ~3× faster than Spark 4.0.0 local mode
 - DataFrame API with full type safety
-- Full SQL API
+- [SQL](docs/sql.html#supported)
 - Fully vectorized columnar execution kernels
 - Parquet, CSV, NDJSON, and JDBC I/O
 - Clear execution details with `explain()`
@@ -78,7 +78,7 @@ Scarlet can be used from Java on JDK 17 or later. Build a typed `Table` with `Ta
 
 ## Development {#development}
 
-Requires JDK 17 or newer, Scala 3.10.1, and sbt 1.10.11:
+Requires JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11:
 
 ```sh
 git clone https://github.com/ewoodbury/scarlet.git
