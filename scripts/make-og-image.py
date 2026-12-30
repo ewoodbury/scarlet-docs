@@ -20,13 +20,13 @@ HTML = """<!doctype html>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { width: 1200px; height: 630px; background: #fff; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
   .card { display: flex; align-items: flex-start; gap: 44px; padding: 130px 96px; height: 630px; }
-  .mark { flex: none; width: 84px; height: 84px; color: #a32222; }
+  .mark { flex: none; width: 84px; height: 84px; color: #ff2400; }
   h1 { font-family: Georgia, "Times New Roman", serif; font-size: 96px; font-weight: 700;
        letter-spacing: -0.03em; color: #161616; line-height: 1; }
   .tagline { margin-top: 20px; font-size: 34px; color: #55554f; }
   ul.points { list-style: none; margin-top: 24px; }
   ul.points li { font-size: 29px; line-height: 1.5; color: #1c1c1c; }
-  ul.points li::before { content: ">"; color: #a32222; font-weight: 700; margin-right: 14px; }
+  ul.points li::before { content: ">"; color: #ff2400; font-weight: 700; margin-right: 14px; }
 </style></head><body>
   <div class="card">
     <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 7l18 9-18 9Z" fill="currentColor"/></svg>
