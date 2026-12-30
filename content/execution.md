@@ -1,6 +1,6 @@
 # Execution
 
-Scala and SQL build the same plan. One planner chooses how to run it.
+Scala and SQL both build plans. One planner chooses how to run them.
 
 ## The plan {#plan}
 
@@ -22,7 +22,7 @@ totals.explain()
 
 ## Columnar path {#columnar}
 
-Eligible plans run as a vectorized tree over 8,192-row batches. Narrow filter and map chains fuse into column kernels. Wide operations — groups, joins, sorts, set operations, and windows — exchange by key.
+Eligible plans run as a vectorized tree over 8,192-row batches. Narrow filter and map chains fuse into column kernels. Wide operations — groups, joins, sorts, set operations, and windows — exchange or gather by key.
 
 ## Row fallback {#row}
 

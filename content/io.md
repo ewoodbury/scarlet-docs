@@ -52,7 +52,7 @@ Int32(2) Int64(20)
 
 `ParquetReader.source(path, fields)` returns a lazy `TableSource` that opens the file on each scan, one row group at a time. `ParquetReader.batches` yields one column batch per row group.
 
-The reader accepts UNCOMPRESSED, SNAPPY, and ZSTD files with PLAIN or RLE_DICTIONARY values and v1 data pages. Other codecs, v2 pages, nested schemas, `TIMESTAMP(NANOS)`, `TIME`, and INT96 columns are refused by name.
+The reader accepts UNCOMPRESSED, SNAPPY, GZIP, and ZSTD files with PLAIN, RLE_DICTIONARY, or DELTA_BINARY_PACKED values, and v1 and v2 data pages. Other codecs and encodings, nested schemas, `TIMESTAMP(NANOS)`, `TIME`, and INT96 columns are refused by name. The grouped-scan cursor path still refuses v2 data pages.
 
 `ParquetWriter.write(collection, path)` writes with `rowGroupRows` (default 65,536) and `ParquetCompression` (Uncompressed, Snappy, or Zstd). The schema comes from the first row; an empty collection is refused, and `Time` columns are refused by name.
 
@@ -92,4 +92,4 @@ Int32(2) Int64(20)
 
 ## JDBC {#jdbc}
 
-`Jdbc.source(resultSet)` returns a lazy `TableSource` over a JDBC `ResultSet`, pulling at most 4,096 rows per batch by default. It takes ownership of the result set. SQL types map to column kinds: `INT` to `Int32`, `BIGINT` to `Int64`, `REAL`/`FLOAT` to `Float32`, `DOUBLE` to `Float64`, character types to `Utf8`, `DECIMAL`/`NUMERIC` to `Decimal`, `DATE` to `Date`, `TIME` to `Time`, `TIMESTAMP` to `Timestamp`, binary types to `Binary`, and `OTHER` to `Uuid` when the value is a `java.util.UUID`. SQL NULL is an absent cell. Unmapped types are refused, naming the column and SQL type.
+`Jdbc.source(resultSet)` returns a lazy `TableSource` over a JDBC `ResultSet`, pulling at most 4,096 rows per batch by default. It takes ownership of the result set. SQL types map to column kinds: `BOOLEAN` and `BIT` to `Bool`, `TINYINT`, `SMALLINT`, and `INT` to `Int32`, `BIGINT` to `Int64`, `REAL`/`FLOAT` to `Float32`, `DOUBLE` to `Float64`, character types to `Utf8`, `DECIMAL`/`NUMERIC` to `Decimal`, `DATE` to `Date`, `TIME` to `Time`, `TIMESTAMP` and `TIMESTAMP_WITH_TIMEZONE` to `Timestamp`, binary types to `Binary`, and `OTHER` to `Uuid`. SQL NULL is an absent cell. Unmapped types are refused, naming the column and SQL type.
