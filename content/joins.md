@@ -26,11 +26,11 @@ mixing inner and left joins agree. These SQL shapes are refused by name today:
 - An `ON` bound with arithmetic or an offset, such as `c2.year = c1.year - 1` for a
   year-over-year self join.
 - An `ON` clause with two key equalities joined by `AND`.
-- `select *` over a self join: the right side's key column is dropped from the output.
+- `select *` over a self join, because an inner join drops the right side's key column.
 - A full join, and a right join.
 
-Use `reduceByKey` or SQL with qualified column names for the shapes that work, and
-check the refusal message when a shape is not listed here.
+For other shapes, use the `Dataset` join methods. In SQL, select columns by
+qualified names.
 
 ## Example {#example}
 
