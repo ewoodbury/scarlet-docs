@@ -2,15 +2,20 @@
 
 Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% on the JVM.
 
-## Features
+## Key features
 
-- 100% Scala 3: no native extensions or JNI
-- ~3× faster than Spark 4.0.0 local mode
-- DataFrame API with full type safety
-- [SQL](docs/sql.html#supported)
-- Fully vectorized columnar execution kernels
-- Parquet, CSV, NDJSON, and JDBC I/O
-- Clear execution details with `explain()`
+- Vectorized columnar engine, ~3× faster than local Spark 4.0.0 on TPC-H SF1.
+- Use [SQL](docs/sql.html#supported) or type-safe datasets; `explain()` shows the plan.
+- 100% Scala 3, pure JVM, in-process, no native extensions or JNI.
+- Parquet, CSV, NDJSON, and JDBC I/O, with query limits and cancellation.
+
+## Built for the JVM
+
+- Call Java and Scala methods from SQL and datasets, with no JNI.
+- About 250 ms first-query cost; under 1 ms once warm.
+- About 13 MB of jars, no native libraries, one third-party dependency.
+- Use Scarlet from Java or Kotlin: build tables, run SQL, read rows.
+- Closeable engines, caller-owned executors, JDK logging, JFR events, and per-run metrics.
 
 ## Example {#example}
 
