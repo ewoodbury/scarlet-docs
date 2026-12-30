@@ -102,7 +102,7 @@ Int32(3) Int64(5) Int64(1)
 
 ## Functions {#functions}
 
-A statement naming a function not listed here throws and names the function. Text arguments are UTF-8 unless a function says otherwise.
+This section lists common built-in functions. A statement naming an unknown function throws and names the function. Text arguments are UTF-8 unless a function says otherwise.
 
 Aggregates (plain and windowed): `count(*)`, `count(col)`, `sum(col)`, `avg(col)`, `min(col)`, `max(col)`.
 
