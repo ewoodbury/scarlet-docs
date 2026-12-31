@@ -1,7 +1,7 @@
 import java.nio.file.Files
 
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
+import com.ewoodbury.scarlet.core.{Cell, ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.parquet.{ParquetReader, ParquetWriter}
 
 object ParquetRoundTrip:
@@ -19,5 +19,9 @@ object ParquetRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    ParquetReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    ParquetReader.read(path, schema).collect().foreach { row =>
+      row.cells match
+        case Vector(Cell.Int32(customer), Cell.Int64(amount)) => println(s"$customer $amount")
+        case _ => ()
+    }
     Files.deleteIfExists(path)

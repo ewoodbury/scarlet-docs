@@ -1,4 +1,5 @@
 import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.core.Cell
 
 object Table:
   def main(args: Array[String]): Unit =
@@ -11,4 +12,9 @@ object Table:
     )
 
     println(s"rows: ${orders.count()}")
-    orders.collect().foreach(row => println(row.cells.mkString(" ")))
+    orders.collect().foreach { row =>
+      row.cells match
+        case Vector(Cell.Int32(customer), Cell.Int64(amount), Cell.Utf8(note)) =>
+          println(s"$customer $amount $note")
+        case _ => ()
+    }

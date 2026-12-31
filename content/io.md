@@ -10,7 +10,7 @@ Readers return `Dataset[Row]` tables. Writers take a `Dataset[Row]` and a path. 
 import java.nio.file.{Files, Path}
 
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
+import com.ewoodbury.scarlet.core.{Cell, ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.io.{CsvReader, CsvWriter}
 
 object CsvRoundTrip:
@@ -29,7 +29,11 @@ object CsvRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    CsvReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    CsvReader.read(path, schema).collect().foreach { row =>
+      row.cells match
+        case Vector(Cell.Int32(customer), Cell.Int64(amount)) => println(s"$customer $amount")
+        case _ => ()
+    }
     Files.deleteIfExists(path)
 ```
 
@@ -37,9 +41,9 @@ Output:
 
 ```text
 customer,amount\n1,40\n1,15\n2,20
-Int32(1) Int64(40)
-Int32(1) Int64(15)
-Int32(2) Int64(20)
+1 40
+1 15
+2 20
 ```
 
 ## NDJSON {#ndjson}
@@ -60,7 +64,7 @@ The reader accepts UNCOMPRESSED, SNAPPY, GZIP, and ZSTD files with PLAIN, RLE_DI
 import java.nio.file.Files
 
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
+import com.ewoodbury.scarlet.core.{Cell, ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.parquet.{ParquetReader, ParquetWriter}
 
 object ParquetRoundTrip:
@@ -78,16 +82,20 @@ object ParquetRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    ParquetReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    ParquetReader.read(path, schema).collect().foreach { row =>
+      row.cells match
+        case Vector(Cell.Int32(customer), Cell.Int64(amount)) => println(s"$customer $amount")
+        case _ => ()
+    }
     Files.deleteIfExists(path)
 ```
 
 Output:
 
 ```text
-Int32(1) Int64(40)
-Int32(1) Int64(15)
-Int32(2) Int64(20)
+1 40
+1 15
+2 20
 ```
 
 ## JDBC {#jdbc}

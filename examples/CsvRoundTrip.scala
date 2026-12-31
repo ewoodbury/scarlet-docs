@@ -1,7 +1,7 @@
 import java.nio.file.{Files, Path}
 
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
+import com.ewoodbury.scarlet.core.{Cell, ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.io.{CsvReader, CsvWriter}
 
 object CsvRoundTrip:
@@ -20,5 +20,9 @@ object CsvRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    CsvReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    CsvReader.read(path, schema).collect().foreach { row =>
+      row.cells match
+        case Vector(Cell.Int32(customer), Cell.Int64(amount)) => println(s"$customer $amount")
+        case _ => ()
+    }
     Files.deleteIfExists(path)
