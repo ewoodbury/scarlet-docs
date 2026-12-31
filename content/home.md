@@ -4,16 +4,15 @@ Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% 
 
 ## Key features
 
-- Vectorized columnar engine, ~3× faster than local Spark 4.0.0 on TPC-H SF1.
-- Use [SQL](docs/sql.html#supported) or type-safe datasets; `explain()` shows the plan.
+- Vectorized columnar engine, with SQL or type-safe datasets; `explain()` shows the plan.
 - 100% Scala 3, pure JVM, in-process, no native extensions or JNI.
 - Parquet, CSV, NDJSON, and JDBC I/O, with query limits and cancellation.
 
 ## Built for the JVM
 
 - Call Java and Scala methods from SQL and datasets, with no JNI.
-- About 250 ms first-query cost; under 1 ms once warm.
-- About 13 MB of jars, no native libraries, one third-party dependency.
+- About 250 ms first-query cost for a tiny query, under 1 ms once warm; the first large query in a new JVM takes 1.5 to 2.5 s on a laptop.
+- About 13 MB of jars, no native libraries, two third-party dependencies with Parquet: JSqlParser and aircompressor.
 - Use Scarlet from Java or Kotlin: build tables, run SQL, read rows.
 - Closeable engines, caller-owned executors, JDK logging, JFR events, and per-run metrics.
 
@@ -68,14 +67,18 @@ Nothing runs until an action (`collect`, `count`, `take`, …) executes the plan
 
 ## Benchmarks {#benchmarks}
 
-| Query | Rows | DuckDB 2.0.0 | Scarlet | Ratio |
-| --- | ---: | ---: | ---: | ---: |
-| filter + sort | 1e6 | 70.981 ms | 7.122 ms | 9.97× faster |
-| filter + sort | 1e7 | 687.435 ms | 70.678 ms | 9.73× faster |
-| filter + distinct | 1e7 | 9.731 ms | 62.245 ms | 6.40× slower |
-| filter + topn | 1e7 | 9.599 ms | 48.938 ms | 5.10× slower |
+Cluster numbers from 2026-12-30, current main `0ae269f47`, cluster run
+`a-dec-main`, exit 0, two passes. Ratios are Scarlet time divided by DuckDB
+time, so lower is better for Scarlet. These are warm results; a fresh process
+is much slower, so do not read them as cold-start performance.
 
-DuckDB 2.0.0, 4 threads, commit `22e90dc`, 17 Nov 2026. The full twelve-query board, including the queries where Scarlet is slower, is on the [Benchmarks](docs/benchmarks.html) page.
+| Workload | Scarlet time relative to DuckDB |
+| --- | ---: |
+| TPC-H SF1 | 1.05–1.06× |
+| ClickBench, 1 million rows | 0.94–0.99× |
+
+The full board, including the individual queries where Scarlet is slower, is
+on the [Benchmarks](docs/benchmarks.html) page.
 
 ## Java {#java}
 

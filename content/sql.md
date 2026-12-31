@@ -59,6 +59,12 @@ count: 5
 
 `QueryResult.as[A]` reads each row of a row result as a case class `A`, matching columns to field names. A scalar result is refused.
 
+## Arithmetic {#arithmetic}
+
+`/` divides as a decimal result: the operands are widened to a floating-point
+result, as DuckDB does. `//` divides whole numbers only and drops the
+fraction; a zero divisor fails.
+
 ## What is supported {#supported}
 
 One SELECT statement at a time. Supported: projection, `WHERE`, grouping with `GROUP BY` and `HAVING`, ordering and `LIMIT`/`OFFSET`, joins, `SELECT DISTINCT`, set operations (`UNION`, `UNION ALL`, `INTERSECT`, `EXCEPT`, including `ALL` forms), `WITH` — including one recursive name over `UNION ALL` — scalar, `IN`, and `EXISTS` subqueries, `CASE`, `CAST`, and window functions. See [Functions](#functions) for the scalar and aggregate names.
