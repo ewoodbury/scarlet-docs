@@ -133,7 +133,7 @@ Supported: joins, grouping, windows, CTEs, set operations, and parameters via `S
 
 ## I/O {#io}
 
-Readers return `Dataset[Row]` tables; writers take a table and a path. A reader's schema is declared by the caller as a `Vector[ColumnField]`; the writer derives its schema from the collection's first row. Parquet lives in its own module, so add `"com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"` alongside the umbrella dependency. Parquet, CSV, and NDJSON round-trip through the same table:
+Readers return `Dataset[Row]` tables; writers take a table and a path. Most readers take the schema from the caller as a `Vector[ColumnField]` (the Java `Parquet.scan` reads Parquet columns from the file); the writer derives its schema from the collection's first row. Parquet lives in its own module, so add `"com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"` alongside the umbrella dependency. Parquet, CSV, and NDJSON round-trip through the same table:
 
 ```scala
 import java.nio.file.Files

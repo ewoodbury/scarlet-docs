@@ -1,6 +1,6 @@
 # I/O and Parquet
 
-Readers return `Dataset[Row]` tables. Writers take a `Dataset[Row]` and a path. The schema is always declared by the caller as a `Vector[ColumnField]`; see [Types and nulls](types.html) for the kinds.
+Readers return `Dataset[Row]` tables. Writers take a `Dataset[Row]` and a path. Most readers take the schema from the caller as a `Vector[ColumnField]`; the Java `Parquet.scan` reads Parquet columns from the file instead. See [Types and nulls](types.html) for the kinds.
 
 ## CSV {#csv}
 

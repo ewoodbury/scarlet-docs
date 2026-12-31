@@ -59,8 +59,9 @@ never for permanent ones: both limit exceptions above, query timeouts,
 
 ## Other numeric limits
 
-Decimals cap at precision and scale 18: a declared precision or scale past
-18 is refused. Malformed files are refused with an error naming the invalid input.
+Input decimals cap at precision and scale 18: a declared precision or scale
+past 18 is refused. Results can be wider: a sum reaches up to 38 digits.
+Malformed files are refused with an error naming the invalid input.
 
 ## Recovering
 
