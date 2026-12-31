@@ -58,7 +58,7 @@ customer,amount\n1,40\n1,15\n2,20
 
 `ParquetReader.source(path, fields)` returns a lazy `TableSource` that opens the file on each scan, one row group at a time. `ParquetReader.batches` yields one column batch per row group.
 
-The reader accepts UNCOMPRESSED, SNAPPY, GZIP, and ZSTD files with PLAIN, RLE_DICTIONARY, or DELTA_BINARY_PACKED values, and v1 and v2 data pages. Other codecs and encodings, nested schemas, `TIMESTAMP(NANOS)`, `TIME`, and INT96 columns are refused by name. The grouped-scan cursor path still refuses v2 data pages.
+The reader accepts UNCOMPRESSED, SNAPPY, GZIP, and ZSTD files with PLAIN, RLE_DICTIONARY, or DELTA_BINARY_PACKED values, and v1 and v2 data pages. Struct, list, and map columns can be read, and `ParquetWriter` writes nested columns too. Other codecs and encodings, `TIMESTAMP(NANOS)`, `TIME`, and INT96 columns are refused by name, but only when a query uses the column: a column Scarlet cannot read does not stop a query that never touches it. The grouped-scan cursor path still refuses v2 data pages.
 
 `ParquetWriter.write(collection, path)` writes with `rowGroupRows` (default 65,536) and `ParquetCompression` (Uncompressed, Snappy, or Zstd). The schema comes from the first row; an empty collection is refused, and `Time` columns are refused by name.
 
