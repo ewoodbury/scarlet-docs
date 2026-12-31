@@ -27,6 +27,12 @@ Decimal precision runs from 1 through 18; scale runs from 0 through the precisio
 
 Each cell carries its kind: `Int32(value)`, `Int64(value)`, `Float32(value)`, `Float64(value)`, `Bool(value)`, `Utf8(value)`, `Date(days)`, `Timestamp(micros)`, `Time(micros)`, `Binary(value)`, `Uuid(msb, lsb)`, `Decimal(precision, scale, value)`, or `Null`.
 
+## Nested columns {#nested}
+
+Three kinds hold other values: `Struct(fields)`, `List(element)`, and `Map(key, value)`. A struct cell is `Struct(row)`, holding one value per field; a list cell is `List(values)`, holding the elements in order; a map cell is `Map(entries)`, holding key and value pairs in file order. A map key is never null.
+
+Any level can be null, and the distinctions stay distinct: a null list, an empty list, and a list that contains a null are three different values, as are a null map and an empty map. Nested columns are read from Parquet and written back to it.
+
 ## Nulls {#nulls}
 
 Nullability is a property of the column, not of the value type. The `nullable*` `Column` factories take a `present` mask: `false` means the cell is `Null`. In `Dataset.fromRecords`, an `Option` field is nullable and `None` is a null cell.
