@@ -36,7 +36,7 @@ make serve        # build and serve on http://localhost:8000/, rebuilding on cha
 
 Open <http://localhost:8000/>. `make serve` rebuilds automatically when a Markdown source, `style.css`, or an example changes — no restart needed. Use a server rather than opening files directly so root-relative browser behavior stays close to production.
 
-Markdown conventions: the first `#` heading is the page title; `## Heading {#anchor}` sets a stable anchor (otherwise the heading text is slugified); fenced blocks take a language, and ` ```lang source=examples/<file>` embeds a checked file listing. Headings, paragraphs, lists, tables, block quotes, links, bold/italic, and inline code are supported. Code gets light built-in highlighting; no JavaScript is involved.
+Markdown conventions: the first `#` heading is the page title; `## Heading {#anchor}` sets a stable anchor (otherwise the heading text is slugified); fenced blocks take a language, and ` ```lang source=examples/<file>` embeds a checked file listing. `source=examples/<file>#<part>` embeds the lines between `// [part]` and `// [/part]`. Leave the block empty, and the build fills it from the file. Headings, paragraphs, lists, tables, block quotes, links, bold/italic, and inline code are supported. Code gets light built-in highlighting; no JavaScript is involved.
 
 ## Checks
 

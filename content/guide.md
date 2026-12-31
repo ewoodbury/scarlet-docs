@@ -1,24 +1,189 @@
-# User Guide
+# Guide
 
-The User Guide explains how to use Scarlet from Scala. It is written for the public API in `com.ewoodbury.scarlet.api`: `Dataset`, `Table`, `Column`, and the `ScarletEngine` type.
+This page takes you from an empty project to a query that is ready for a service. Read it from top to bottom. It takes about 15 minutes, and every step has Java and Scala.
 
-Read it in order:
+The steps are parts of one program, [Guide.java](https://github.com/ewoodbury/scarlet-docs/blob/main/examples/Guide.java) or [Guide.scala](https://github.com/ewoodbury/scarlet-docs/blob/main/examples/Guide.scala). To run it all at once, copy that file.
 
-1. [Datasets and tables](datasets.html) — building data, laziness, and actions.
-2. [Transformations](transformations.html) — `map`, `filter`, set operations, sorting, and aggregation.
-3. [Joins](joins.html) — inner and outer joins over key-value datasets.
-4. [Types and nulls](types.html) — column kinds, cells, and null semantics.
+## 1. Install {#install}
 
-The [Quickstart](quickstart.html) is a shorter first build. The [SQL](sql.html) and [Java](java.html) pages cover those front ends. The [API Reference](api-dataset.html) documents every public type and method, for Scala and Java.
+You need JDK 17 or newer. Scarlet is not on Maven Central yet, so build it once from source. This needs [sbt](https://www.scala-sbt.org/):
 
-## Engines {#engines}
+```sh
+git clone https://github.com/ewoodbury/scarlet.git
+cd scarlet
+sbt publishLocal
+```
 
-A `Dataset` is lazy. Building one runs nothing. An action — `collect`, `count`, `take`, `first`, `sum`, `reduce`, or `explain` — runs the plan and returns a result.
+That puts the jars in the local Ivy repository, `~/.ivy2/local`. Add two of them to your project. `scarlet` is the engine with SQL, and `scarlet-parquet` reads and writes Parquet. With sbt:
 
-Actions run through the process-wide execution service by default. `ScarletEngine` is the isolated form: one engine owns its runtime, runs actions under its own configuration with `collect`, `count`, `explain`, and `scoped`, and stops admitting actions on `close`. `close` is idempotent; `isClosed` reports whether it has run; an action after `close` fails with `IllegalStateException`.
+```scala
+libraryDependencies += "com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"
+```
 
-Scala programs normally do not create an engine directly: the `ScarletEngine` constructor is private, and no public Scala factory exists on `main`. The Java entry point `com.ewoodbury.scarlet.javaapi.ScarletEngine.create()` creates one; the Java guide covers it. Per-query bounds are set with `QueryOptions` on individual actions, not on the engine.
+```scala
+libraryDependencies += "com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"
+```
 
-## What is not here {#scope}
+With Gradle:
 
-The Scala API has no expression DSL and no window functions. Expressions are ordinary Scala functions passed to `map` and `filter`. Grouping by key is `reduceByKey`; richer aggregation and windows are available in SQL. The [SQL page](sql.html) covers both.
+```groovy
+repositories {
+    ivy {
+        url = uri("${System.getProperty("user.home")}/.ivy2/local")
+        patternLayout {
+            artifact("[organisation]/[module]/[revision]/[type]s/[artifact].[ext]")
+            ivy("[organisation]/[module]/[revision]/ivys/ivy.xml")
+        }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT")
+    implementation("com.ewoodbury:scarlet-parquet_3:0.1.0-SNAPSHOT")
+}
+```
+
+The code below uses these imports. In Java:
+
+```java source=examples/Guide.java#imports
+```
+
+In Scala:
+
+```scala source=examples/Guide.scala#imports
+```
+
+## 2. Make two files {#files}
+
+You probably have Parquet files already. For this guide, make two small ones from your own objects. A row can be a Java record or a Scala case class. The Java record must be `public`.
+
+```java source=examples/Guide.java#records
+```
+
+```scala source=examples/Guide.scala#records
+```
+
+The names and types of the fields become the columns of the table. `dir` is a folder of your choice:
+
+```java source=examples/Guide.java#write
+```
+
+```scala source=examples/Guide.scala#write
+```
+
+## 3. Query a file {#query}
+
+Write a type for one row of the result. Its fields are matched to the columns by name:
+
+```java source=examples/Guide.java#spend
+```
+
+```scala source=examples/Guide.scala#spend
+```
+
+Then scan the file and run a query. You choose the name that the table has in the SQL:
+
+```java source=examples/Guide.java#query
+```
+
+```scala source=examples/Guide.scala#query
+```
+
+The Java program prints:
+
+```text
+Spend[customer=grace, orders=1, total=80.0]
+Spend[customer=ada, orders=2, total=55.0]
+```
+
+Three things to know about a scan:
+
+- It takes a file, a folder or a list of files. A folder includes the folders below it, and all files must have the same columns.
+- It reads the names and types of the columns, and no rows. The rows are read when the query runs.
+- A query reads only the columns it needs. It skips parts of a file that cannot match a condition.
+
+## 4. Join two files {#join}
+
+Give each table a name, and use both in one statement:
+
+```java source=examples/Guide.java#join
+```
+
+```scala source=examples/Guide.scala#join
+```
+
+The Java program prints:
+
+```text
+CountryTotal[country=FI, total=5.0]
+CountryTotal[country=GB, total=15.0]
+CountryTotal[country=US, total=80.0]
+```
+
+Tables can come from different places. A CSV file, the result of a JDBC query and a list of your own objects can meet in one join. [I/O and Parquet](io.html) has the readers, and [SQL](sql.html) lists what a statement can contain.
+
+## 5. Call your own method {#function}
+
+Some rules are easier to write in your own language, or already exist there. Here is one, a fee that depends on the country:
+
+```java source=examples/Guide.java#fee
+```
+
+```scala source=examples/Guide.scala#fee
+```
+
+Register it under a name. In Java, a static method needs its class and its name. In Scala, a method of an object needs its signature too:
+
+```java source=examples/Guide.java#function
+```
+
+```scala source=examples/Guide.scala#function
+```
+
+The next step uses it in a query. Scarlet calls the method from several threads at once, so it must be thread-safe. When an argument is null, the result is null and the method is not called. [User functions](user-functions.html) has the types you can use and the options.
+
+## 6. Use it in a service {#engines}
+
+`Sql.run` is fine for a script. A service should create one engine when it starts, use it for all queries and close it when it stops. The engine holds your functions and its own threads.
+
+```java source=examples/Guide.java#engine
+```
+
+```scala source=examples/Guide.scala#engine
+```
+
+The Java program prints:
+
+```text
+Charge[id=1, fee=1.2]
+Charge[id=2, fee=0.5]
+```
+
+This example has three habits worth keeping:
+
+- **Prepare a statement once.** Later runs do not parse it again.
+- **Pass values as parameters.** Each `?` takes a value from the list. A value is never read as SQL, so user input cannot change the statement.
+- **Set limits.** This query may use 256 MB for its work, return 10,000 rows and take 5 seconds. It fails when it needs more, and other queries go on.
+
+All queries of a JVM share one pool of memory, which is half of the heap. Change it with `-Dscarlet.memory.limit=60%` or `-Dscarlet.memory.limit=4g`.
+
+## 7. When a query fails {#errors}
+
+| Exception | Meaning | What to do |
+| --- | --- | --- |
+| `ScarletUserException` | The SQL, a column name or a file is wrong | Read the message, and fix the statement or the file |
+| `ScarletUnsupportedException` | Scarlet does not support this | Write it in another way. The message names the part. |
+| `MemoryLimitExceededException` | The query needed more memory than its limit | Raise the limit, or read less |
+| `RowLimitExceededException` | The query read or returned too many rows | Raise the limit, or add a condition |
+| `TimeoutException` | The query took too long | Raise the limit, or read less |
+
+The same call fails in the same way again, so do not retry the first four. [Errors](errors.html) has the details.
+
+## Where next {#next}
+
+- [SQL](sql.html): the statements, functions and types.
+- [I/O and Parquet](io.html): CSV, JSON lines, Parquet and JDBC.
+- [Query limits](limits.html) and [Operations](operations.html): memory, threads, logs and metrics in production.
+- [Datasets and tables](datasets.html): the typed Scala API, for work that is easier in Scala than in SQL.
+- [Java and Parquet](java-service-parquet.html): a longer Java service.

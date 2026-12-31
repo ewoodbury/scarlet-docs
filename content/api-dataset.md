@@ -1,6 +1,6 @@
 # `com.ewoodbury.scarlet.api`
 
-The core Scala API. See the [User Guide](guide.html) for concepts and examples.
+The core Scala API. See [Datasets and tables](datasets.html) for concepts and examples.
 
 Method signatures are generated from Scaladoc; use the links below instead of
 hand-copied listings. The prose on this page is the hand-written part.
@@ -48,4 +48,4 @@ An isolated, closeable engine. The constructor is private and there is no public
 [Generated Scaladoc: `ScarletEngine`](api/scarlet-api/com/ewoodbury/scarlet/api/ScarletEngine.html)
 — [companion](api/scarlet-api/com/ewoodbury/scarlet/api/ScarletEngine$.html)
 
-`close` is idempotent. An action after `close` fails with `IllegalStateException`. See [User Guide](guide.html#engines).
+`close` is idempotent. An action after `close` fails with `IllegalStateException`. See the [Guide](guide.html#engines).
