@@ -8,6 +8,15 @@ limits you can set and the ones you cannot, and how to recover from them.
 The exception types themselves are catalogued on the [Errors](errors.html) page; this page
 is about the limits behind them.
 
+## What 0.1 does not do
+
+- One machine only: no cluster or distributed execution.
+- No Iceberg or Delta tables.
+- Comparing, grouping by, sorting by, or joining on a whole struct, list, or map is refused.
+- `GROUP BY`, `count(distinct)`, and joins on `FLOAT` or `DOUBLE` keys are refused, and
+  `ORDER BY` on `FLOAT` is refused.
+- A `sum` over `Int64` that passes the 64-bit range fails with "sum overflows 64-bit integer".
+
 ## Memory limits
 
 Two memory limits apply.
