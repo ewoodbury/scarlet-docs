@@ -1,6 +1,22 @@
 # Scarlet
 
-Fast SQL inside your JVM. Query Parquet, CSV, JSON lines and your own objects from Java or Scala. Scarlet runs in your process: no server, no cluster and no native library.
+Fast SQL and analytics inside your JVM.
+
+Designed around:
+
+- **Correctness:** tested against DuckDB
+- **Performance:** close to DuckDB speed
+- **Simplicity:** 100% pure JVM
+- **Usefulness:** made for real applications
+
+## Key features {#features}
+
+- **Complex SQL:** joins, subqueries, windows, CTEs and set operations.
+- **Nested data:** read, query and write Parquet structs, lists, maps.
+- **Your code in SQL:** call Java and Scala methods directly.
+- **Your data:** Parquet, CSV, JSON lines, JDBC and JVM objects.
+- **Safe in services:** memory, row and time limits per query.
+- **Easy to add:** 13 MB, no server, no JNI.
 
 ## A query {#example}
 
@@ -15,14 +31,6 @@ In Scala:
 ```
 
 The columns come from the files, and only the ones that the query needs are read. The [Guide](docs/guide.html) starts here and takes about 15 minutes.
-
-## What you get {#features}
-
-- **SQL that covers real reports.** Joins, grouping, window functions, `with`, subqueries, set operations and parameters.
-- **Your own methods in SQL.** Register a Java or Scala method and call it by name. It is a normal method call, with no copy to another process or language.
-- **Limits for a shared service.** Memory, rows and time can be limited for each query, and all queries of a JVM share one memory pool.
-- **Two small dependencies.** About 13 MB of jars, all of it JVM code, on JDK 17 or newer.
-- **Clear refusals.** What Scarlet does not support fails with a message that names it.
 
 ## When to use it {#when}
 
