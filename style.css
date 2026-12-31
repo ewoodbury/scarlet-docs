@@ -208,6 +208,58 @@ main .intro + h2 {
   tab-size: 2;
 }
 
+/* Search */
+.search-form {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.search-form label {
+  font-weight: 700;
+}
+
+.search-form input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--hair);
+  background: #fff;
+  font: inherit;
+}
+
+.search-form button {
+  padding: 6px 12px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-status {
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-results li {
+  margin-bottom: 16px;
+}
+
+.search-results a {
+  font-weight: 700;
+}
+
+.search-results p {
+  margin: 4px 0 0;
+}
+
 .code code {
   padding: 0;
   border: 0;
