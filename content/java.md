@@ -76,3 +76,5 @@ The Java entry points are in `com.ewoodbury.scarlet.javaapi`. `Table.builder` bu
 ## Engines {#engines}
 
 `ScarletEngine.create()` makes an isolated engine that owns its runtime. Use it with `try`-with-resources; `close` is idempotent and an action after `close` fails. `Sql.run` without an engine uses the process-wide execution service. See [javaapi](api-java.html#engine).
+
+Reading Parquet files and folders without a schema, and serving queries from one reused engine, is covered in [Query Parquet from a Java service](java-service-parquet.html).
