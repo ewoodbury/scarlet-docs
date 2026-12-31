@@ -307,7 +307,7 @@ Int64(0) Int32(1) Int64(0)
 Int64(0) Int32(0) Int64(0)
 ```
 
-Arithmetic on text is refused: `s + 'x'` and `v + s` fail with an `Add(...) does not apply` error. Use `||` or `concat` to join text instead (see [Text functions](#text)).
+Arithmetic on text is refused: `s + 'x'` and `v + s` fail with an `Add(...) does not apply` error. Use `||` or `concat` to join text instead.
 
 ## Functions {#functions}
 
