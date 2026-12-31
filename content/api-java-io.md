@@ -77,8 +77,8 @@ case-insensitive, built-in names and duplicates are refused, and
 ## `javaapi.sql.TableFunctions`
 
 ```java
-Table withColumn(Table table, String name, SqlFunction function, String... columns)
-Table filter(Table table, SqlFunction function, String... columns)
+Table withColumn(Table table, String name, SqlFunction function, String* columns)
+Table filter(Table table, SqlFunction function, String* columns)
 ```
 
 The same functions without SQL: `withColumn` appends a computed column and
