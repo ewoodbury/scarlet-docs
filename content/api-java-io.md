@@ -2,57 +2,32 @@
 
 Java SQL, I/O, and Parquet entry points. See the [SQL guide](sql.html) and the [I/O guide](io.html) for statements and formats.
 
+Method signatures are generated from Scaladoc; use the links below instead of
+hand-copied listings. The prose on this page is the hand-written part.
+
 ## `javaapi.sql.Sql`
 
-```java
-QueryResult run(String sql, Map<String, Table> tables)
-QueryResult run(String sql, Map<String, Table> tables, List<?> params, QueryOptions options)
-String explain(String sql, Map<String, Table> tables)
-String explain(String sql, Map<String, Table> tables, List<?> params)
-```
+[Generated Scaladoc: `Sql`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/Sql$.html)
 
 Parameters are plain Java values: `null`, `Integer`/`Long`/`Short`/`Byte`, `Double`/`Float`, `Boolean`, `String`, `byte[]`, `UUID`, `LocalDate`, `LocalTime`, `LocalDateTime`, `Instant`, `BigDecimal` (integer-valued, scale 0). They bind as data, never parsed as SQL.
 
 ## `javaapi.sql.Engine`
 
-```java
-Engine create()
-Engine create(SqlFunctions functions)
-Engine create(ExecutorService executor)
-Engine create(ExecutorService executor, SqlFunctions functions)
-PreparedQuery prepare(String sql)
-QueryResult sql(String sql, Map<String, Table> tables)
-QueryResult sql(String sql, Map<String, Table> tables, QueryOptions options)
-QueryResult sql(String sql, Map<String, Table> tables, List<?> params)
-QueryResult sql(String sql, Map<String, Table> tables, List<?> params, QueryOptions options)
-String explain(String sql, Map<String, Table> tables)
-String explain(String sql, Map<String, Table> tables, List<?> params)
-void close()
-```
+[Generated Scaladoc: `Engine`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/Engine.html)
+— [companion](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/Engine$.html)
 
 An isolated engine for SQL. A borrowed executor keeps running when the engine closes. `close` is idempotent.
 
 ## `javaapi.sql.PreparedQuery`
 
-```java
-QueryResult run(Map<String, Table> tables)
-QueryResult run(Map<String, Table> tables, List<?> params, QueryOptions options)
-String explain(Map<String, Table> tables)
-String explain(Map<String, Table> tables, List<?> params)
-```
+[Generated Scaladoc: `PreparedQuery`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/PreparedQuery.html)
 
 Parse once with `Engine.prepare`; run many times with different tables and parameters.
 
 ## `javaapi.sql.SqlFunction`
 
-```java
-SqlFunction of(MethodHandles.Lookup lookup, Class<?> owner, String method)
-SqlFunction of(MethodHandles.Lookup lookup, Class<?> owner, String method, MethodType methodType)
-SqlFunction of(MethodHandle handle)
-SqlFunction acceptNulls()
-SqlFunction notDeterministic()
-SqlFunction decimalResult(int precision, int scale)
-```
+[Generated Scaladoc: `SqlFunction`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/SqlFunction.html)
+— [companion](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/SqlFunction$.html)
 
 One Java scalar function for SQL. `of` reads the SQL types from the method's JVM
 signature (supported: `int`, `long`, `float`, `double`, `boolean`, `String`,
@@ -62,12 +37,8 @@ signature (supported: `int`, `long`, `float`, `double`, `boolean`, `String`,
 
 ## `javaapi.sql.SqlFunctions`
 
-```java
-Builder builder()
-SqlFunctions build()          // on Builder
-Builder add(String name, SqlFunction function)
-String[] names()
-```
+[Generated Scaladoc: `SqlFunctions`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/SqlFunctions.html)
+— [builder](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/SqlFunctions$$Builder.html)
 
 An immutable set of functions for one engine, validated by `build()`: names are
 case-insensitive, built-in names and duplicates are refused, and
@@ -76,57 +47,32 @@ case-insensitive, built-in names and duplicates are refused, and
 
 ## `javaapi.sql.TableFunctions`
 
-```java
-Table withColumn(Table table, String name, SqlFunction function, String* columns)
-Table filter(Table table, SqlFunction function, String* columns)
-```
+[Generated Scaladoc: `TableFunctions`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/TableFunctions$.html)
 
 The same functions without SQL: `withColumn` appends a computed column and
 `filter` keeps rows where the function returns `true`.
 
 ## `javaapi.sql.QueryResult`
 
-```java
-boolean isScalar()
-long scalarValue()                       // scalar aggregate; refuses a row result
-Row[] rows()                             // row result; refuses a scalar
-Cursor openCursor()                      // row result; refuses a scalar
-Stream<Row> stream()                     // row result; refuses a scalar
-<R> List<R> as(Class<R> recordClass)     // row result as records; refuses a scalar
-```
+[Generated Scaladoc: `QueryResult`](api/scarlet-sql/com/ewoodbury/scarlet/javaapi/sql/QueryResult.html)
 
 ## `javaapi.io.Io`
 
-```java
-Table readCsv(Path path, Columns columns)
-Table readCsv(Path path, Columns columns, char delimiter)
-Table readNdjson(Path path, Columns columns)
-void writeCsv(Table table, Path path)
-void writeCsv(Table table, Path path, char delimiter)
-void writeNdjson(Table table, Path path)
-```
+[Generated Scaladoc: `Io`](api/scarlet-io/com/ewoodbury/scarlet/javaapi/io/Io$.html)
 
 Reads return a lazy table; the schema comes from `Columns`.
 
 ## `javaapi.io.Jdbc`
 
-```java
-TableSource source(ResultSet resultSet)
-```
+[Generated Scaladoc: `Jdbc`](api/scarlet-io/com/ewoodbury/scarlet/javaapi/io/Jdbc$.html)
 
 A lazy source over a JDBC `ResultSet`; it takes ownership of the result set. Register it with `Table.from(source)`.
 
 ## `javaapi.parquet.Parquet`
 
-```java
-Table read(Path path, Columns columns)
-void write(Table table, Path path)
-void write(Table table, Path path, Compression compression)
-```
+[Generated Scaladoc: `Parquet`](api/scarlet-parquet/com/ewoodbury/scarlet/javaapi/parquet/Parquet$.html)
 
-```java
-enum Compression { Uncompressed, Snappy, Zstd }
-```
+Compression is the `Compression` enum: `Uncompressed`, `Snappy`, `Zstd`.
 
 ## Example {#example}
 
