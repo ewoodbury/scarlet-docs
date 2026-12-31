@@ -7,6 +7,8 @@ import urllib.parse
 from html.parser import HTMLParser
 from pathlib import Path
 
+from listings import listing
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 VOID = {
@@ -126,11 +128,11 @@ def check() -> list[str]:
                 errors.append(f"{rel}: image without alt text {src}")
 
         for source_path, captured in parser.sources.items():
-            source_file = (ROOT / source_path).resolve()
-            if not source_file.exists():
-                errors.append(f"{rel}: data-source file missing: {source_path}")
+            try:
+                expected = listing(ROOT, source_path)
+            except ValueError as exc:
+                errors.append(f"{rel}: {exc}")
                 continue
-            expected = source_file.read_text(encoding="utf-8").rstrip("\n")
             if captured.rstrip("\n") != expected:
                 errors.append(f"{rel}: listing differs from {source_path}")
 

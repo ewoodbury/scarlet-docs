@@ -1,104 +1,52 @@
 # Scarlet
 
-Scarlet is a single-node, accelerated, columnar query engine. Proudly runs 100% on the JVM.
+Fast SQL inside your JVM. Query Parquet, CSV, JSON lines and your own objects from Java or Scala. Scarlet runs in your process: no server, no cluster and no native library.
 
-## Key features
+## A query {#example}
 
-- Vectorized columnar engine, with SQL or type-safe datasets; `explain()` shows the plan.
-- 100% Scala 3, pure JVM, in-process, no native extensions or JNI.
-- Parquet, CSV, NDJSON, and JDBC I/O, with query limits and cancellation.
+A folder of Parquet files goes in, and a list of your own objects comes out. In Java:
 
-## Built for the JVM
-
-- Call Java and Scala methods from SQL and datasets, with no JNI.
-- About 250 ms first-query cost for a tiny query, under 1 ms once warm; the first large query in a new JVM takes 1.5 to 2.5 s on a laptop.
-- About 13 MB of jars, no native libraries, two third-party dependencies with Parquet: JSqlParser and aircompressor.
-- Use Scarlet from Java or Kotlin: build tables, run SQL, read rows.
-- Closeable engines, caller-owned executors, JDK logging, JFR events, and per-run metrics.
-
-## Example {#example}
-
-The typed Scala API:
-
-```scala
-import com.ewoodbury.scarlet.api.Dataset
-
-object Totals:
-  def main(args: Array[String]): Unit =
-    val orders = Dataset.from(
-      Seq("ada" -> 40, "ada" -> 15, "grace" -> 20, "grace" -> 80, "linus" -> 5),
-    )
-
-    val totals = orders
-      .filter { case (_, amount) => amount >= 10 }
-      .map { case (customer, amount) => customer -> amount.toLong }
-      .reduceByKey(_ + _)
-      .sortBy(_._1)
-
-    totals.collect().foreach { case (customer, total) => println(s"$customer: $total") }
+```java source=examples/Home.java#home
 ```
 
-Output: `ada: 55`, `grace: 100`. See the [User Guide](docs/guide.html).
+In Scala:
 
-Continuing in the same program, the same data in SQL:
-
-```scala
-import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
-
-val orders = Dataset.fromColumns(
-  Vector(
-    Column.int32("customer", Array(1, 1, 2, 2, 3)),
-    Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
-  ),
-)
-
-Sql.run(
-  "select customer, sum(amount) as total from orders group by customer order by customer",
-  Map("orders" -> orders),
-) match
-  case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
-  case QueryResult.Value(total, _) => println(total)
+```scala source=examples/Home.scala#home
 ```
 
-Output: `Int32(1) Int64(55)`, `Int32(2) Int64(100)`, `Int32(3) Int64(5)`. See [SQL](docs/sql.html).
+The columns come from the files, and only the ones that the query needs are read. The [Guide](docs/guide.html) starts here and takes about 15 minutes.
 
-Nothing runs until an action (`collect`, `count`, `take`, …) executes the plan.
+## What you get {#features}
 
-## Benchmarks {#benchmarks}
+- **SQL that covers real reports.** Joins, grouping, window functions, `with`, subqueries, set operations and parameters.
+- **Your own methods in SQL.** Register a Java or Scala method and call it by name. It is a normal method call, with no copy to another process or language.
+- **Limits for a shared service.** Memory, rows and time can be limited for each query, and all queries of a JVM share one memory pool.
+- **Two small dependencies.** About 13 MB of jars, all of it JVM code, on JDK 17 or newer.
+- **Clear refusals.** What Scarlet does not support fails with a message that names it.
 
-Cluster numbers from 2026-12-30, current main `0ae269f47`, cluster run
-`a-dec-main`, exit 0, two passes. Ratios are Scarlet time divided by DuckDB
-time, so lower is better for Scarlet. These are warm results; a fresh process
-is much slower, so do not read them as cold-start performance.
+## When to use it {#when}
 
-| Workload | Scarlet time relative to DuckDB |
+| Your situation | Use |
+| --- | --- |
+| A JVM application needs reports, dashboards or batch jobs, and the data fits one machine | Scarlet |
+| Spark runs on one machine and takes more setup than work | Scarlet |
+| The data needs a cluster | Spark or Trino |
+| You need transactions, or many small updates | A database such as Postgres |
+| A native library is fine, and you do not call your own code for each row | DuckDB |
+
+## Speed {#benchmarks}
+
+Scarlet takes about as long as DuckDB on two common benchmarks, once the JVM is warm. The table shows Scarlet's time divided by DuckDB's, so less than 1 means that Scarlet is faster.
+
+| Benchmark | Two passes |
 | --- | ---: |
-| TPC-H SF1 | 1.05–1.06× |
-| ClickBench, 1 million rows | 0.94–0.99× |
+| TPC-H, 1 GB | 1.05 and 1.06 |
+| ClickBench, 1 million rows | 0.94 and 0.99 |
 
-The full board, including the individual queries where Scarlet is slower, is
-on the [Benchmarks](docs/benchmarks.html) page.
+These are averages over all queries, measured on December 30, 2026. Some queries take up to 2.3 times as long as in DuckDB, and [Benchmarks](docs/benchmarks.html) names them.
 
-## Java {#java}
+The first queries in a new process are slower, because the JVM has not compiled the code yet. The first large query took 1.5 to 2.5 seconds on a laptop. That matters for a command-line tool, and hardly for a service.
 
-Scarlet can be used from Java on JDK 17 or later. Build a typed `Table` with `Table.builder`, then run SQL with `Sql.run` — the same plans, through static JVM entry points. See [Java](docs/java.html) for a complete program.
+## Status {#status}
 
-## Development {#development}
-
-Requires JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11:
-
-```sh
-git clone https://github.com/ewoodbury/scarlet.git
-cd scarlet
-sbt compile
-sbt test
-```
-
-Development principles:
-
-- Type safety and purity: typed datasets down to the kernel layer, expressions as ordinary Scala functions.
-- Scala 3 throughout: enums, opaque types, significant indentation.
-- Lazy by default: transformations build plans, actions run them.
-- Performance is consistently measured: `PerfCheck` compares columnar and row paths in CI.
-- Single node by design: no distributed scheduler or cost-based optimizer.
+Scarlet is about to make its first release, 0.1. Until then you build it from source, which takes one command. The [Guide](docs/guide.html#install) has the steps. The code is on [GitHub](https://github.com/ewoodbury/scarlet) under the MIT license.

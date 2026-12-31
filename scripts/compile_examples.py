@@ -5,7 +5,8 @@ Each fenced block in content/, examples/, and README.md is classified:
 
 - text, sh, xml, groovy, bash, shell: documented, not compiled
 - a one-line libraryDependencies fence: an sbt snippet, not compiled
-- source=examples/File: that file is compiled, and the fence must match it
+- source=examples/File: that file is compiled, and the fence must match it or be empty
+- source=examples/File#part: the same, for the lines between // [part] and // [/part]
 - scala and java on content/api-*.md: signatures, checked against the Scarlet
   sources passed with --scarlet
 - every other scala or java fence: a program or fragment, compiled
@@ -27,6 +28,8 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+
+from listings import listing
 
 DOCUMENTED = {"text", "sh", "bash", "shell", "xml", "groovy"}
 EXECUTABLE = {"scala", "java"}
@@ -727,11 +730,13 @@ def collect(root: Path, index: Index) -> tuple[list[str], list[tuple[str, str, b
                 problems.append(f"{fence.label}: unclassified fence {fence.info!r}")
                 continue
             if source:
-                target = root / source
-                if not target.is_file() or not source.startswith("examples/"):
-                    problems.append(f"{fence.label}: source file {source} is not under examples/")
+                try:
+                    text = listing(root, source)
+                except ValueError as exc:
+                    problems.append(f"{fence.label}: {exc}")
                     continue
-                if target.read_text(encoding="utf-8").strip() != fence.body.strip():
+                # An empty fence is filled from the file when the site is built.
+                if fence.body.strip() and text.strip() != fence.body.strip():
                     problems.append(f"{fence.label}: fence does not match {source}")
                 continue
             if is_output(fence.body):

@@ -1,6 +1,6 @@
 # `com.ewoodbury.scarlet.api`
 
-The core Scala API. See the [User Guide](guide.html) for concepts and examples.
+The core Scala API. See [Datasets and tables](datasets.html) for concepts and examples.
 
 ## `Dataset[A]`
 
@@ -144,4 +144,4 @@ def scoped[A](body: => A): A
 def close(): Unit
 ```
 
-`close` is idempotent. An action after `close` fails with `IllegalStateException`. See [User Guide](guide.html#engines).
+`close` is idempotent. An action after `close` fails with `IllegalStateException`. See the [Guide](guide.html#engines).
