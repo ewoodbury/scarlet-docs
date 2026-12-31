@@ -1,15 +1,14 @@
-# Quickstart
+# Scala quickstart
 
-Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11.
+New to Scarlet? Start with the [Guide](guide.html). This page is a short tour of the Scala API. Scarlet 0.1.0-SNAPSHOT is built from source. You need JDK 17 or newer, Scala 3.9.0 (3.10.1 is also checked), and sbt 1.10.11.
 
 AGENT-COPY-BUTTON
 
 ## Build from source {#build}
 
-Run these from the repository root. `publishLocal` installs the publishable modules in your local Ivy repository; there is no Maven Central release yet.
+Run this from the repository root. It installs the publishable modules in your local Ivy repository; there is no Maven Central release yet.
 
 ```sh
-sbt compile
 sbt publishLocal
 ```
 
@@ -193,7 +192,7 @@ See [I/O and Parquet](io.html).
 
 ## Where next {#next}
 
-- [User Guide](guide.html) for datasets, transformations, joins, and types.
+- [Datasets and tables](datasets.html), [Transformations](transformations.html), [Joins](joins.html) and [Types and nulls](types.html) for the typed Scala API.
 - [SQL](sql.html) for the statement set, windows, and parameters.
 - [API Reference](api-dataset.html) for every public type and method.
 - [Java](java.html) if you are calling Scarlet from Java 17+.

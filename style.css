@@ -671,3 +671,13 @@ code {
     font-size: 26px;
   }
 }
+
+.code + .code {
+  margin-top: 11px;
+}
+
+@media (min-width: 781px) {
+  td:first-child code {
+    white-space: nowrap;
+  }
+}

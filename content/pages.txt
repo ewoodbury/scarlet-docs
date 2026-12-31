@@ -12,8 +12,8 @@ index | About | Scarlet documentation.
 benchmarks | Benchmarks | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
 
 ## User Guide
-quickstart | Quickstart | Requirements, building from source, the dependency line, and first Scala and SQL programs.
-guide | User Guide | What the guide covers, and how the pages fit together.
+guide | Guide | From an empty project to a query in a service, in Java and Scala.
+quickstart | Scala quickstart | Typed datasets, tables, SQL and I/O in short Scala programs.
 datasets | Datasets and tables | Building a Dataset, tables of rows, laziness, and actions.
 transformations | Transformations | Map, filter, set operations, sorting, and aggregation over keys.
 joins | Joins | Inner and outer joins over key-value datasets, and null keys.

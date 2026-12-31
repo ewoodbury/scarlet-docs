@@ -14,6 +14,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from listings import listing
+
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "content"
 DOCS = ROOT / "docs"
@@ -23,7 +25,7 @@ GITHUB_URL = "https://github.com/ewoodbury/scarlet"
 SITE_URL = "https://scarletdev.com"
 OG_IMAGE = f"{SITE_URL}/og-image.png"
 FOOTER = (
-    "Version 0.1.0-SNAPSHOT &middot; Scala 3.10 &middot; JDK 17 or newer "
+    "Version 0.1.0-SNAPSHOT &middot; Scala 3.9 &middot; JDK 17 or newer "
     "&middot; MIT &middot; not on Maven Central yet"
 )
 # Prompt copied by the "Set up my agent" button on the Quickstart page.
@@ -288,6 +290,12 @@ def _highlight_c_like(code: str) -> str:
             j = code.find("*/", i + 2)
             j = n if j == -1 else j + 2
             out.append(f'<span class="tok-com">{esc(code[i:j])}</span>')
+            i = j
+            continue
+        if code.startswith('"""', i):
+            j = code.find('"""', i + 3)
+            j = n if j == -1 else j + 3
+            out.append(f'<span class="tok-str">{esc(code[i:j])}</span>')
             i = j
             continue
         if ch in "\"'":
@@ -560,6 +568,11 @@ class MarkdownRenderer:
             else:
                 raise self.error(start, f"unexpected code fence option {part!r}")
         code = "\n".join(code_lines)
+        if source and not code.strip():
+            try:
+                code = listing(ROOT, source)
+            except ValueError as exc:
+                raise self.error(start, str(exc)) from exc
         attrs = ' class="code"'
         if source:
             attrs += f' data-source="{attr(source)}"'
