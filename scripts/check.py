@@ -106,7 +106,7 @@ def check() -> list[str]:
             if not target.exists():
                 # Scaladoc is generated after the lightweight site check in deployment.
                 if (
-                    target == (DOCS / "api" / "index.html").resolve()
+                    target.is_relative_to((DOCS / "api").resolve())
                     and not (DOCS / "api").exists()
                     and "--require-api" not in sys.argv
                 ):
