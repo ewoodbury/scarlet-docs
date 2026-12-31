@@ -106,6 +106,158 @@ Int32(2) Int64(80) Int64(2)
 Int32(3) Int64(5) Int64(1)
 ```
 
+## Joins {#joins}
+
+The examples below use `customers` (ids 1–4: ada, grace, linus, nobody) and
+`orders` (amounts 40, 15, 20, 80, 5). Customer 4 has no orders. Results
+are shown as Scarlet prints a row's cells; the same examples were run
+against DuckDB 2.0.1.0, which agrees except where noted. See the
+[Joins](joins.html) page for join semantics and null-key rules.
+
+- Inner: `... join ... on` (also `inner join`) keeps only matched rows:
+  `select c.id, o.amount from customers c join orders o on o.customer = c.id`
+  gives `(1, 15), (1, 40), (2, 20), (2, 80), (3, 5)`.
+- Left: `left join` (also `left outer join`) keeps every left row, with
+  `Null` for the right columns when unmatched: the same query with
+  `left join` adds `(4, Null)`.
+- Right: `right join` (also `right outer join`) keeps every right row,
+  with `Null` for the left columns when unmatched. On this data every
+  order matches, so it gives the same five rows as the inner join.
+- Full: `full join` (also `full outer join`) keeps unmatched rows from
+  both sides: here `(1, 15), (1, 40), (2, 20), (2, 80), (3, 5), (4, Null)`.
+
+Refusals: `cross join` is refused — `ScarletUnsupportedFailure: JOIN is
+not supported` (DuckDB accepts it). `natural join` is refused with the
+same error. `semi join` and `apply` do not parse: a
+`ScarletUserFailure` naming the unexpected token.
+
+## `SELECT DISTINCT` {#distinct}
+
+`select distinct customer from orders order by customer` gives
+`Int32(1)`, `Int32(2)`, `Int32(3)` — one row per distinct value, in the
+given order.
+
+## Set operations {#set-operations}
+
+`UNION`, `UNION ALL`, `INTERSECT`, and `EXCEPT`, each with an `ALL`
+form. The plain forms remove duplicates; the `ALL` forms keep them.
+Both sides must have the same number of columns.
+
+- `union` (distinct): `select amount from orders union select amount
+  from orders order by amount` gives `5, 15, 20, 40, 80`.
+- `union all`: the same with `union all` gives each amount twice:
+  `5, 5, 15, 15, 20, 20, 40, 40, 80, 80`.
+- `intersect`: `select amount from orders intersect select amount from
+  orders where amount > 10 order by amount` gives `15, 20, 40, 80`.
+- `except`: the same with `except` gives `5`.
+- `intersect all` / `except all` keep multiplicity: `intersect all` of
+  the two sides above gives `5, 15, 20, 40, 80` (each side has each
+  amount once); `except all` of a table against itself gives no rows.
+
+Refusal: mismatched column counts throw `ScarletUserFailure: union
+columns disagree`.
+
+## Subqueries {#subqueries}
+
+- Scalar: a subquery returning one value, used as an expression —
+  `select (select max(amount) from orders) from customers limit 1` gives
+  `Int64(80)`.
+- `IN`: `select customer from orders where amount in (select amount
+  from orders where amount > 30) order by customer, amount` gives
+  `Int32(1)`, `Int32(2)`.
+- `NOT IN`: the same with `not in` gives `Int32(1)`, `Int32(2)`,
+  `Int32(3)` (the amounts 15, 20, and 5).
+- `EXISTS`: `select customer from orders o where exists (select * from
+  customers c where c.id = o.customer) order by customer, amount` gives
+  one row per order: `1, 1, 2, 2, 3`.
+
+## `WITH` {#with}
+
+A named query, referenced by name in the main query:
+
+```text
+with big as (select customer, amount from orders where amount > 30)
+select customer, amount from big order by amount
+```
+
+gives `(1, 40)` and `(2, 80)`.
+
+Recursive `WITH` is refused at current main: both
+`with recursive fib(n, a, b) as (select 0, 0, 1 union all select n + 1,
+b, a + b from fib where n < 5)` and the form without a column list fail
+with `ScarletUnsupportedFailure: that SQL syntax is not supported`. A
+recursive body over plain `union` (not `union all`) is refused with
+`a recursive with must be union all`, and two recursive names with
+`a recursive with has one name`. DuckDB runs the first form and gives
+the Fibonacci rows `0, 1, 1, 2, 3, 5`.
+
+```scala source=examples/SqlJoinsSetsSubqueries.scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
+
+object SqlJoinsSetsSubqueries:
+  def main(args: Array[String]): Unit =
+    val customers = Dataset.fromColumns(
+      Vector(
+        Column.int32("id", Array(1, 2, 3, 4)),
+        Column.utf8("name", Array("ada", "grace", "linus", "nobody")),
+      ),
+    )
+    val orders = Dataset.fromColumns(
+      Vector(
+        Column.int32("customer", Array(1, 1, 2, 2, 3)),
+        Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
+      ),
+    )
+    val tables = Map("customers" -> customers, "orders" -> orders)
+    val queries = List(
+      "select c.id, o.amount from customers c join orders o on o.customer = c.id order by c.id, o.amount",
+      "select c.id, o.amount from customers c left join orders o on o.customer = c.id order by c.id, o.amount",
+      "select distinct customer from orders order by customer",
+      "select amount from orders union select amount from orders order by amount",
+      "select customer from orders where amount in (select amount from orders where amount > 30) order by customer, amount",
+      "select customer from orders o where exists (select * from customers c where c.id = o.customer) order by customer, amount",
+      "with big as (select customer, amount from orders where amount > 30) select customer, amount from big order by amount",
+    )
+    for query <- queries do
+      Sql.run(query, tables) match
+        case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+```
+
+Output:
+
+```text
+Int32(1) Int64(15)
+Int32(1) Int64(40)
+Int32(2) Int64(20)
+Int32(2) Int64(80)
+Int32(3) Int64(5)
+Int32(1) Int64(15)
+Int32(1) Int64(40)
+Int32(2) Int64(20)
+Int32(2) Int64(80)
+Int32(3) Int64(5)
+Int32(4) Null
+Int32(1)
+Int32(2)
+Int32(3)
+Int64(5)
+Int64(15)
+Int64(20)
+Int64(40)
+Int64(80)
+Int32(1)
+Int32(2)
+Int32(1)
+Int32(1)
+Int32(2)
+Int32(2)
+Int32(3)
+Int32(1) Int64(40)
+Int32(2) Int64(80)
+```
+
 ## Functions {#functions}
 
 This section lists common built-in functions. A statement naming an unknown function throws and names the function. Text arguments are UTF-8 unless a function says otherwise.
