@@ -21,9 +21,19 @@ Maven:
 `Parquet.scan` returns a lazy table over one file, over every `.parquet` file below a folder, or over an explicit list of paths in order. All files must have the same columns. Rows are read when a query runs, not when the table is created:
 
 ```java
-Table oneFile = Parquet.scan(Path.of("data/orders-1.parquet"));
-Table folder = Parquet.scan(Path.of("data/orders"));
-Table named = Parquet.scan(List.of(Path.of("data/orders-1.parquet"), Path.of("data/orders-2.parquet")));
+import com.ewoodbury.scarlet.javaapi.Table;
+import com.ewoodbury.scarlet.javaapi.parquet.Parquet;
+import java.nio.file.Path;
+import java.util.List;
+
+public class ScanPaths {
+  public static void main(String[] args) {
+    Table oneFile = Parquet.scan(Path.of("data/orders-1.parquet"));
+    Table folder = Parquet.scan(Path.of("data/orders"));
+    Table named = Parquet.scan(
+        List.of(Path.of("data/orders-1.parquet"), Path.of("data/orders-2.parquet")));
+  }
+}
 ```
 
 `Parquet.columns(path)` reads the column names and types of a file or folder without reading rows. `Parquet.read(path, columns)` is the older form that requires the columns in order; prefer `scan` when the schema should come from the files.
@@ -33,15 +43,32 @@ Table named = Parquet.scan(List.of(Path.of("data/orders-1.parquet"), Path.of("da
 Prepare once, then run the same query with different tables and parameters. Parameters bind as data, never as SQL text:
 
 ```java
-try (Engine engine = Engine.create()) {
-  PreparedQuery byCustomer =
-      engine.prepare("select customer, amount from orders where customer = ? order by amount");
-  QueryResult rows = byCustomer.run(
-      Map.of("orders", folder),
-      List.of(2),
-      QueryOptions.builder().build());
-  for (Row row : rows.rows()) {
-    System.out.println(Arrays.toString(row.values()));
+import com.ewoodbury.scarlet.javaapi.QueryOptions;
+import com.ewoodbury.scarlet.javaapi.Row;
+import com.ewoodbury.scarlet.javaapi.Table;
+import com.ewoodbury.scarlet.javaapi.parquet.Parquet;
+import com.ewoodbury.scarlet.javaapi.sql.Engine;
+import com.ewoodbury.scarlet.javaapi.sql.PreparedQuery;
+import com.ewoodbury.scarlet.javaapi.sql.QueryResult;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+public class ParameterizedQuery {
+  public static void main(String[] args) {
+    Table folder = Parquet.scan(Path.of("data/orders"));
+    try (Engine engine = Engine.create()) {
+      PreparedQuery byCustomer =
+          engine.prepare("select customer, amount from orders where customer = ? order by amount");
+      QueryResult rows = byCustomer.run(
+          Map.of("orders", folder),
+          List.of(2),
+          QueryOptions.builder().build());
+      for (Row row : rows.rows()) {
+        System.out.println(Arrays.toString(row.values()));
+      }
+    }
   }
 }
 ```
