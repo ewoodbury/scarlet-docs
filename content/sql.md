@@ -713,27 +713,7 @@ The pattern must be a literal string: `regexp_matches(s, 'a' || 'b')` is refused
 
 ## CASE {#case}
 
-A searched `CASE` tests conditions in order and takes the first `THEN` whose condition is true; a simple `CASE` compares its switch value against each `WHEN` value. The examples below share one table:
-
-```scala
-import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
-
-val t = Dataset.fromColumns(
-  Vector(
-    Column.int32("id", Array(1, 2, 3, 4, 5, 6)),
-    Column.int32("k", Array(1, 1, 2, 2, 3, 3)),
-    Column.int64("v", Array(10L, 20L, 30L, 40L, 50L, 60L)),
-    Column.utf8("s", Array("alpha", "beta", "gamma", "delta", "ab", "a-b-c")),
-  ),
-)
-val tables = Map("t" -> t)
-
-def show(sql: String): Unit =
-  Sql.run(sql, tables) match
-    case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
-    case QueryResult.Value(value, _) => println(value)
-```
+A searched `CASE` tests conditions in order and takes the first `THEN` whose condition is true; a simple `CASE` compares its switch value against each `WHEN` value. The examples below reuse the table and `show` from [Windows](#windows):
 
 ```scala
 show("select case when v < 20 then 'small' when v < 40 then 'mid' else 'big' end from t order by id")
