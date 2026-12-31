@@ -816,7 +816,7 @@ def render_page(
         "",
         '  <div class="page">',
         '    <header class="header">',
-        f'      <{title_tag} class="title"><a href="{prefix}index.html"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 7l18 9-18 9Z" fill="currentColor"/></svg>Scarlet</a></{title_tag}>',
+        f'      <{title_tag} class="title"><a href="{prefix}index.html"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 7l14 9-14 9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="miter"/></svg>Scarlet</a></{title_tag}>',
         '      <div class="header__right">',
         '        <p class="tagline">A columnar query engine for the JVM</p>',
         '        <nav class="topnav" aria-label="Primary">',
