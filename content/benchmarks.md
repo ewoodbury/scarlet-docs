@@ -1,24 +1,39 @@
 # Benchmarks
 
-These are recorded cross-engine comparisons against DuckDB 2.0.0, not a CI gate. Wins and losses are both listed.
+These are recorded cross-engine comparisons against DuckDB, not a CI gate.
+Wins and losses are both listed. Ratios are Scarlet time divided by DuckDB
+time, so lower is better for Scarlet.
 
-## Cross-engine results {#results}
+## Cluster results {#results}
 
-| Query | Rows | DuckDB 2.0.0 | Scarlet | Ratio |
-| --- | ---: | ---: | ---: | ---: |
-| filter + count | 1e6 | 0.935 ms | 0.730 ms | 1.28× faster |
-| filter + sort | 1e6 | 70.981 ms | 7.122 ms | 9.97× faster |
-| filter + distinct | 1e6 | 1.293 ms | 5.396 ms | 4.17× slower |
-| filter + count | 1e7 | 7.007 ms | 6.219 ms | 1.13× faster |
-| filter + join | 1e7 | 35.801 ms | 6.101 ms | 5.87× faster |
-| filter + sort | 1e7 | 687.435 ms | 70.678 ms | 9.73× faster |
-| filter + distinct | 1e7 | 9.731 ms | 62.245 ms | 6.40× slower |
-| filter + topn | 1e7 | 9.599 ms | 48.938 ms | 5.10× slower |
+Measured on the cluster on 2026-12-30, current main `0ae269f47`, cluster run
+`a-dec-main`, exit 0, two passes. These are warm results: a fresh process is
+much slower than a warm one, so do not read these numbers as cold-start
+performance.
 
-Recorded 2026-11-17 on `sjc-gpu-01`, commit `22e90dc`, OpenJDK 21.0.13, 4 threads, spill on at a 64 MiB budget. DuckDB 2.0.0 in memory, five processes per size; Scarlet one query per JVM. Full protocol: [docs/CROSS-ENGINE.md](https://github.com/ewoodbury/scarlet/blob/main/docs/CROSS-ENGINE.md).
+| Workload | Scarlet time relative to DuckDB |
+| --- | ---: |
+| TPC-H SF1 | 1.05–1.06× |
+| ClickBench, 1 million rows | 0.94–0.99× |
+
+The averages do not mean every query is under 2×. Where Scarlet is slower
+on individual queries, from the same run:
+
+| Query | Ratio, two passes |
+| --- | --- |
+| ClickBench Q05 | 2.31, 1.85 |
+| ClickBench Q21 | 1.84, 1.82 |
+| ClickBench Q25 | 1.81, 1.87 |
+| ClickBench Q27 | 1.87, 1.63 |
+| ClickBench Q17 | 1.62, 1.57 |
+| TPC-H Q2, Q1, Q3 | 1.5–1.6 |
 
 ## Reading the numbers {#reading}
 
-Times are milliseconds; lower is better. The ratio compares the two medians from one pinned run, and nothing is averaged across runs. Each row is one query on one input size.
+Each ratio is Scarlet time divided by DuckDB time for the same workload,
+so a ratio below 1 means Scarlet was faster and above 1 means DuckDB was
+faster. The ClickBench queries above list both passes separately; the
+workload rows give the range across the run. No absolute times, hardware
+details, or per-query results beyond these ratios are recorded here.
 
-The full twelve-query board, checksums, allocation columns, and protocol are in `docs/CROSS-ENGINE.md` in the repository.
+The full benchmark protocol is in `docs/CROSS-ENGINE.md` in the repository.
