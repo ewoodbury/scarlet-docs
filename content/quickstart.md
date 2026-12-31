@@ -10,9 +10,10 @@ Run these from the repository root. `publishLocal` installs the publishable modu
 
 ```sh
 sbt compile
-sbt test
 sbt publishLocal
 ```
+
+The full test suite is optional: `sbt test` takes over ten minutes and is not needed to run the first program.
 
 Then add the umbrella dependency to your build:
 
