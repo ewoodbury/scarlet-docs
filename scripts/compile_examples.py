@@ -3,7 +3,7 @@
 
 Each fenced block in content/, examples/, and README.md is classified:
 
-- text, sh, xml, groovy, bash, shell: documented, not compiled
+- text, sql, sh, xml, groovy, bash, shell: documented, not compiled
 - a one-line libraryDependencies fence: an sbt snippet, not compiled
 - source=examples/File: that file is compiled, and the fence must match it or be empty
 - source=examples/File#part: the same, for the lines between // [part] and // [/part]
@@ -31,7 +31,7 @@ from pathlib import Path
 
 from listings import listing
 
-DOCUMENTED = {"text", "sh", "bash", "shell", "xml", "groovy"}
+DOCUMENTED = {"text", "sql", "sh", "bash", "shell", "xml", "groovy"}
 EXECUTABLE = {"scala", "java"}
 FENCE_RE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.M | re.S)
 OUTPUT_RE = re.compile(r"^(?:plan:|rows:|count:|ada:|customer,|Int32\(|\[\d|\d+:)")
