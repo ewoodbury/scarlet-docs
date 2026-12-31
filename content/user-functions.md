@@ -40,6 +40,9 @@ import com.ewoodbury.scarlet.javaapi.sql.{SqlFunction, SqlFunctions}
 import com.ewoodbury.scarlet.sql.*
 
 object UserFunctions:
+  case class Scored(country: String, score: Double)
+  case class Kept(country: String, amount: Double, score: Double)
+
   class RiskCalculator:
     def risk(amount: Double, country: String): Double =
       amount / 100.0 + (if country == "US" then 0.05 else 0.02)
@@ -77,19 +80,21 @@ object UserFunctions:
 
     val engine = ScarletEngine.create().withFunctions(functions)
     try
-      engine.sql(
-        "select country, risk(amount, country) as score from t order by country",
-        Map("t" -> payments),
-      ) match
-        case QueryResult.Rows(rows) => rows.collect().foreach(println)
-        case _ => ()
+      engine
+        .sql(
+          "select country, risk(amount, country) as score from t order by country",
+          Map("t" -> payments),
+        )
+        .as[Scored]
+        .foreach { scored => println(s"${scored.country} ${scored.score}") }
     finally engine.close()
 
     val scored = payments.withFunctionColumn("score", risk, "amount", "country")
     val kept = scored.filterFunction(positive, "score")
-    val plain = ScarletEngine.create()
-    try plain.collect(kept).foreach(println)
-    finally plain.close()
+    Sql
+      .run("select country, amount, score from kept", Map("kept" -> kept))
+      .as[Kept]
+      .foreach { row => println(s"${row.country} ${row.amount} ${row.score}") }
 ```
 
 The `com.ewoodbury.scarlet.sql.*` extensions work on a `Dataset[Row]` (a `Table`) with a known

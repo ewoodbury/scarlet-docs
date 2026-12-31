@@ -3,8 +3,11 @@ import java.nio.file.{Files, Path}
 import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.io.{CsvReader, CsvWriter}
+import com.ewoodbury.scarlet.sql.Sql
 
 object CsvRoundTrip:
+  case class Order(customer: Int, amount: Long)
+
   def main(args: Array[String]): Unit =
     val path = Files.createTempFile("orders", ".csv")
     val orders = Dataset.fromColumns(
@@ -20,5 +23,8 @@ object CsvRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    CsvReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount from read", Map("read" -> CsvReader.read(path, schema)))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount}") }
     Files.deleteIfExists(path)

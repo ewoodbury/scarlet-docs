@@ -41,8 +41,11 @@ Actions run the plan and return a result:
 
 ```scala source=examples/Table.scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.Sql
 
 object Table:
+  case class Order(customer: Int, amount: Long, note: String)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -53,16 +56,19 @@ object Table:
     )
 
     println(s"rows: ${orders.count()}")
-    orders.collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount, note from orders", Map("orders" -> orders))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount} ${order.note}") }
 ```
 
 Output:
 
 ```text
 rows: 5
-Int32(1) Int64(40) Utf8(first)
-Int32(1) Int64(15) Utf8(second)
-Int32(2) Int64(20) Utf8(first)
-Int32(2) Int64(80) Utf8(second)
-Int32(3) Int64(5) Utf8(first)
+1 40 first
+1 15 second
+2 20 first
+2 80 second
+3 5 first
 ```

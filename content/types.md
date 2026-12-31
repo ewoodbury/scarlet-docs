@@ -19,7 +19,7 @@ A `Table` is an ordered list of named, typed columns. Each column has one kind. 
 | `Uuid` | `Column.uuid` | two 64-bit halves |
 | `Decimal(precision, scale)` | `Column.decimal` | scaled `Long`, not a double |
 
-Decimal precision runs from 1 through 18; scale runs from 0 through the precision. The stored `Long` is the unscaled value: the decimal value multiplied by `10^scale`. A result that needs a 19th digit is refused.
+Decimal precision runs from 1 through 18; scale runs from 0 through the precision. The stored `Long` is the unscaled value: the decimal value multiplied by `10^scale`. A result can be wider: a sum reaches up to 38 digits.
 
 `Binary` and `Uuid` are usable as keys. Equality and hashing compare by value — the bytes, or both UUID halves. `Binary` orders as unsigned bytes, shorter prefix first; `Uuid` orders by the most significant 64-bit half as unsigned, then the least significant half as unsigned, with nulls last. Both work as `ORDER BY`, `GROUP BY`, and join keys, and as window `PARTITION BY` and `ORDER BY` keys. Grouping keeps one null group and an empty binary counts as its own group; join keys never match nulls.
 

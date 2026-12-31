@@ -12,8 +12,11 @@ import java.nio.file.{Files, Path}
 import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.io.{CsvReader, CsvWriter}
+import com.ewoodbury.scarlet.sql.Sql
 
 object CsvRoundTrip:
+  case class Order(customer: Int, amount: Long)
+
   def main(args: Array[String]): Unit =
     val path = Files.createTempFile("orders", ".csv")
     val orders = Dataset.fromColumns(
@@ -29,7 +32,10 @@ object CsvRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    CsvReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount from read", Map("read" -> CsvReader.read(path, schema)))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount}") }
     Files.deleteIfExists(path)
 ```
 
@@ -37,9 +43,9 @@ Output:
 
 ```text
 customer,amount\n1,40\n1,15\n2,20
-Int32(1) Int64(40)
-Int32(1) Int64(15)
-Int32(2) Int64(20)
+1 40
+1 15
+2 20
 ```
 
 ## NDJSON {#ndjson}
@@ -52,9 +58,21 @@ Int32(2) Int64(20)
 
 `ParquetReader.source(path, fields)` returns a lazy `TableSource` that opens the file on each scan, one row group at a time. `ParquetReader.batches` yields one column batch per row group.
 
-The reader accepts UNCOMPRESSED, SNAPPY, GZIP, and ZSTD files with PLAIN, RLE_DICTIONARY, or DELTA_BINARY_PACKED values, and v1 and v2 data pages. Other codecs and encodings, nested schemas, `TIMESTAMP(NANOS)`, `TIME`, and INT96 columns are refused by name. The grouped-scan cursor path still refuses v2 data pages.
+The reader accepts UNCOMPRESSED, SNAPPY, GZIP, and ZSTD files with v1 and v2 data pages. The encodings are PLAIN, the dictionary encodings, RLE for booleans, the three delta encodings, and BYTE_STREAM_SPLIT. `TIMESTAMP(NANOS)` and INT96 values must be whole microseconds.
 
-`ParquetWriter.write(collection, path)` writes with `rowGroupRows` (default 65,536) and `ParquetCompression` (Uncompressed, Snappy, or Zstd). The schema comes from the first row; an empty collection is refused, and `Time` columns are refused by name.
+A file opens even when some of its columns cannot be read. A query that uses a `TIME` column or a decimal of more than 18 digits fails with the reason; the other columns work.
+
+**Structs, lists, and maps** can be read and written at any depth up to 64. SQL reads inside them, and a query reads only the fields that it uses:
+
+```sql
+SELECT o.id, o.customer.name, i.qty
+FROM orders o, unnest(o.items) i
+WHERE o.tags['region'] = 'eu'
+```
+
+The first element of a list is `items[1]`. Comparing, grouping by, or joining on a whole struct, list, or map is refused; use a field in it.
+
+`ParquetWriter.write(collection, path)` writes with `rowGroupRows` (default 65,536) and `ParquetCompression` (Uncompressed, Snappy, or Zstd). The schema comes from the first row; an empty collection is refused, and `Time` columns are refused by name. The writer collects the whole result first, so a result must fit in memory to be written.
 
 ```scala source=examples/ParquetRoundTrip.scala
 import java.nio.file.Files
@@ -62,8 +80,11 @@ import java.nio.file.Files
 import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.parquet.{ParquetReader, ParquetWriter}
+import com.ewoodbury.scarlet.sql.Sql
 
 object ParquetRoundTrip:
+  case class Order(customer: Int, amount: Long)
+
   def main(args: Array[String]): Unit =
     val path = Files.createTempFile("orders", ".parquet")
     val orders = Dataset.fromColumns(
@@ -78,16 +99,19 @@ object ParquetRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    ParquetReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount from read", Map("read" -> ParquetReader.read(path, schema)))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount}") }
     Files.deleteIfExists(path)
 ```
 
 Output:
 
 ```text
-Int32(1) Int64(40)
-Int32(1) Int64(15)
-Int32(2) Int64(20)
+1 40
+1 15
+2 20
 ```
 
 ## JDBC {#jdbc}

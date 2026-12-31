@@ -1,6 +1,9 @@
 import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.Sql
 
 object Table:
+  case class Order(customer: Int, amount: Long, note: String)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -11,4 +14,7 @@ object Table:
     )
 
     println(s"rows: ${orders.count()}")
-    orders.collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount, note from orders", Map("orders" -> orders))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount} ${order.note}") }
