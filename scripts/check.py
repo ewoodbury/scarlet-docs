@@ -86,7 +86,11 @@ def check() -> list[str]:
         if parser.h1_count != 1:
             errors.append(f"{rel}: expected one h1, found {parser.h1_count}")
         # The Quickstart page alone may carry one script: the agent-copy button.
-        if parser.script_count and not (rel.as_posix() == "docs/quickstart.html" and parser.script_count == 1):
+        # The Search page alone may carry one script: ../search.js.
+        allowed_scripts = (
+            rel.as_posix() == "docs/quickstart.html" or rel.as_posix() == "docs/search.html"
+        )
+        if parser.script_count and not (allowed_scripts and parser.script_count == 1):
             errors.append(f"{rel}: contains a script tag")
         if len(parser.ids) != len(set(parser.ids)):
             errors.append(f"{rel}: duplicate id attribute")

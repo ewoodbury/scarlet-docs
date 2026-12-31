@@ -8,6 +8,7 @@ committed; `make build` (or `make check`) regenerates it.
 from __future__ import annotations
 
 import html
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -822,6 +823,8 @@ def render_page(
         '        <nav class="topnav" aria-label="Primary">',
         f'          <a href="{docs_href}">Docs</a>',
         '          <span aria-hidden="true">&middot;</span>',
+        f'          <a href="{prefix}docs/search.html">Search</a>',
+        '          <span aria-hidden="true">&middot;</span>',
         f'          <a href="{GITHUB_URL}">GitHub</a>',
         "        </nav>",
         "      </div>",
@@ -853,6 +856,8 @@ def render_page(
                 lines.append("        " + line if line else "")
     if home:
         lines.extend(["      </main>", "", '      <aside class="rail" aria-label="Page and project links">'])
+    elif info.slug == "search":
+        lines.extend(["      </main>", "", '      <aside class="rail" aria-label="Documentation">'])
     else:
         lines.extend(["", '        <nav class="doc-nav" aria-label="Docs pages">'])
 
@@ -970,6 +975,7 @@ def build_all() -> dict[Path, str]:
             body = f"{body}\n\n{index_html}" if body else index_html
         outputs[DOCS / f"{info.slug}.html"] = render_page(info, current, pages, body, toc)
     home_path = CONTENT / "home.md"
+    home_parsed = None
     if home_path.exists():
         home_info = PageInfo(
             "home", "Home", "Scarlet is a single-node, accelerated, columnar query engine written in Scala 3."
@@ -978,7 +984,64 @@ def build_all() -> dict[Path, str]:
         outputs[ROOT / "index.html"] = render_page(
             home_info, home_parsed, pages, home_parsed.body, list(home_parsed.toc), home=True
         )
+    # Search: one JSON index over every page (built with the site, searched
+    # in the browser by search.js) and a dedicated Search page. The index is
+    # plain text with HTML stripped, so it carries no markup.
+    entries = []
+    for info in pages:
+        if not info.slug:
+            continue
+        entries.append(
+            {
+                "title": parsed[info.slug].title_plain,
+                "url": f"{info.slug}.html",
+                "text": plain_text(parsed[info.slug].body),
+            }
+        )
+    if home_parsed is not None:
+        entries.insert(
+            0,
+            {
+                "title": "Scarlet",
+                "url": "../index.html",
+                "text": plain_text(home_parsed.body),
+            },
+        )
+    outputs[DOCS / "search-index.json"] = json.dumps(entries, ensure_ascii=False, indent=1) + "\n"
+    search_info = PageInfo("search", "Search", "Search the Scarlet documentation.")
+    search_parsed = ParsedPage(
+        title_html="Search",
+        title_plain="Search",
+        body=SEARCH_BODY,
+        toc=[],
+        ids=set(),
+    )
+    search_html = render_page(search_info, search_parsed, pages, SEARCH_BODY, [])
+    outputs[DOCS / "search.html"] = search_html.replace(
+        "</body>", '  <script src="../search.js" defer></script>\n</body>'
+    )
     return outputs
+
+
+def plain_text(body_html: str) -> str:
+    """Plain text of a rendered body: tags stripped, whitespace collapsed."""
+    text = re.sub(r"<[^>]+>", " ", body_html)
+    text = html.unescape(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+SEARCH_BODY = """
+<p class="doc-intro">Search the Scarlet documentation. Results are ranked by how often the query words occur on each page.</p>
+
+<form class="search-form" role="search" action="search.html" method="get">
+  <label for="search-q">Search</label>
+  <input id="search-q" name="q" type="search" autocomplete="off" placeholder="Search the docs">
+  <button type="submit">Search</button>
+</form>
+
+<p id="search-status" class="search-status" aria-live="polite"></p>
+<ul id="search-results" class="search-results"></ul>
+""".strip()
 
 
 def main() -> int:
