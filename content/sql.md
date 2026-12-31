@@ -108,7 +108,27 @@ Int32(3) Int64(5) Int64(1)
 
 ## CASE {#case}
 
-A searched `CASE` tests conditions in order and takes the first `THEN` whose condition is true; a simple `CASE` compares its switch value against each `WHEN` value. The examples below reuse the table and `show` from [Windows](#windows).
+A searched `CASE` tests conditions in order and takes the first `THEN` whose condition is true; a simple `CASE` compares its switch value against each `WHEN` value. The examples below share one table:
+
+```scala
+import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
+
+val t = Dataset.fromColumns(
+  Vector(
+    Column.int32("id", Array(1, 2, 3, 4, 5, 6)),
+    Column.int32("k", Array(1, 1, 2, 2, 3, 3)),
+    Column.int64("v", Array(10L, 20L, 30L, 40L, 50L, 60L)),
+    Column.utf8("s", Array("alpha", "beta", "gamma", "delta", "ab", "a-b-c")),
+  ),
+)
+val tables = Map("t" -> t)
+
+def show(sql: String): Unit =
+  Sql.run(sql, tables) match
+    case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    case QueryResult.Value(value, _) => println(value)
+```
 
 ```scala
 show("select case when v < 20 then 'small' when v < 40 then 'mid' else 'big' end from t order by id")
@@ -182,7 +202,7 @@ Null
 
 ## CAST {#cast}
 
-`CAST(expr AS type)` and the `::type` shorthand convert between kinds. Integers widen among themselves, integers convert to `float`/`double` and to `decimal(p, s)`, and unsized text targets (`varchar`, `text`, `string`) accept integers and text. The examples below reuse the table and `show` from [Windows](#windows).
+`CAST(expr AS type)` and the `::type` shorthand convert between kinds. Integers widen among themselves, integers convert to `float`/`double` and to `decimal(p, s)`, and unsized text targets (`varchar`, `text`, `string`) accept integers and text.
 
 ```scala
 show("select cast(v as varchar), cast(v as text), v::varchar, cast(s as varchar) from t order by id")
@@ -233,7 +253,7 @@ Refused casts fail with `CAST is not supported`: a float or decimal to an intege
 
 ## Arithmetic operators {#arithmetic-operators}
 
-`+`, `-`, `*`, and unary `-` keep the operand kind: `Int32` stays `Int32`, `Int64` stays `Int64`. `/` divides as a decimal result, widened to a floating-point result, as DuckDB does; `//` divides whole numbers only and drops the fraction; `%` is the remainder. The examples below reuse the table and `show` from [Windows](#windows).
+`+`, `-`, `*`, and unary `-` keep the operand kind: `Int32` stays `Int32`, `Int64` stays `Int64`. `/` divides as a decimal result, widened to a floating-point result, as DuckDB does; `//` divides whole numbers only and drops the fraction; `%` is the remainder.
 
 ```scala
 show("select id + 1, id - 1, k * 2, v + v from t order by id")
