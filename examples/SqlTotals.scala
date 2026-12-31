@@ -1,8 +1,9 @@
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.Row
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlTotals:
+  case class Spend(customer: Int, total: Long)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -12,11 +13,12 @@ object SqlTotals:
     )
     val tables = Map("orders" -> orders)
 
-    Sql.run(
+    val grouped = Sql.run(
       "select customer, sum(amount) as total from orders group by customer order by customer",
       tables,
-    ) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    )
+    grouped match
+      case QueryResult.Rows(_) => grouped.as[Spend].foreach(spend => println(s"${spend.customer} ${spend.total}"))
       case QueryResult.Value(total, _) => println(total)
 
     Sql.run("select count(*) from orders", tables) match

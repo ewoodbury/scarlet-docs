@@ -2,6 +2,8 @@ import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlWindows:
+  case class Ranked(customer: Int, amount: Long, n: Long)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -10,9 +12,10 @@ object SqlWindows:
       ),
     )
 
-    Sql.run(
+    val result = Sql.run(
       "select customer, amount, row_number() over (partition by customer order by amount) as n from orders",
       Map("orders" -> orders),
-    ) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    )
+    result match
+      case QueryResult.Rows(_) => result.as[Ranked].foreach(rank => println(s"${rank.customer} ${rank.amount} ${rank.n}"))
       case QueryResult.Value(_, _) => println("unexpected scalar")
