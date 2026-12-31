@@ -23,10 +23,11 @@ Row-returning statements produce `QueryResult.Rows`, holding a lazy `Dataset[Row
 
 ```scala source=examples/SqlTotals.scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.Row
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlTotals:
+  case class Spend(customer: Int, total: Long)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -36,11 +37,12 @@ object SqlTotals:
     )
     val tables = Map("orders" -> orders)
 
-    Sql.run(
+    val grouped = Sql.run(
       "select customer, sum(amount) as total from orders group by customer order by customer",
       tables,
-    ) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    )
+    grouped match
+      case QueryResult.Rows(_) => grouped.as[Spend].foreach(spend => println(s"${spend.customer} ${spend.total}"))
       case QueryResult.Value(total, _) => println(total)
 
     Sql.run("select count(*) from orders", tables) match
@@ -51,10 +53,10 @@ object SqlTotals:
 Output:
 
 ```text
-Int32(1) Int64(55)
-Int32(2) Int64(100)
-Int32(3) Int64(5)
-count: 5
+1 55
+2 100
+3 5
+count: Some(5)
 ```
 
 `QueryResult.as[A]` reads each row of a row result as a case class `A`, matching columns to field names. A scalar result is refused.
@@ -79,6 +81,7 @@ The examples below share one table:
 
 ```scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.core.Cell
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 val t = Dataset.fromColumns(
@@ -93,8 +96,25 @@ val tables = Map("t" -> t)
 
 def show(sql: String): Unit =
   Sql.run(sql, tables) match
-    case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.map(plain).mkString(" ")))
     case QueryResult.Value(value, _) => println(value)
+
+def plain(cell: Cell): String =
+  cell match
+    case Cell.Int32(value) => value.toString
+    case Cell.Int64(value) => value.toString
+    case Cell.Float64(value) => value.toString
+    case Cell.Float32(value) => value.toString
+    case Cell.Bool(value) => value.toString
+    case Cell.Utf8(value) => value
+    case Cell.Date(days) => java.time.LocalDate.ofEpochDay(days.toLong).toString
+    case Cell.Timestamp(micros) => java.time.Instant.ofEpochSecond(micros / 1_000_000, (micros % 1_000_000) * 1000).toString
+    case Cell.Time(micros) => java.time.LocalTime.ofNanoOfDay(micros * 1000).toString
+    case Cell.Decimal(_, scale, value) => new java.math.BigDecimal(java.math.BigInteger.valueOf(value), scale).toPlainString
+    case Cell.WideDecimal(_, scale, value) => new java.math.BigDecimal(value, scale).toPlainString
+    case Cell.Binary(value) => value.toString
+    case Cell.Uuid(msb, lsb) => new java.util.UUID(msb, lsb).toString
+    case Cell.Null => "Null"
 ```
 
 `row_number()` numbers rows inside each partition, in `ORDER BY` order:
@@ -106,12 +126,12 @@ show("select k, v, row_number() over (partition by k order by v) as n from t ord
 Output:
 
 ```text
-Int32(1) Int64(10) Int64(1)
-Int32(1) Int64(20) Int64(2)
-Int32(2) Int64(30) Int64(1)
-Int32(2) Int64(40) Int64(2)
-Int32(3) Int64(50) Int64(1)
-Int32(3) Int64(60) Int64(2)
+1 10 1
+1 20 2
+2 30 1
+2 40 2
+3 50 1
+3 60 2
 ```
 
 `rank()` and `dense_rank()` rank by the `ORDER BY` keys; both are refused without one:
@@ -123,12 +143,12 @@ show("select v, rank() over (order by v) as r, dense_rank() over (order by v) as
 Output:
 
 ```text
-Int64(10) Int64(1) Int64(1)
-Int64(20) Int64(2) Int64(2)
-Int64(30) Int64(3) Int64(3)
-Int64(40) Int64(4) Int64(4)
-Int64(50) Int64(5) Int64(5)
-Int64(60) Int64(6) Int64(6)
+10 1 1
+20 2 2
+30 3 3
+40 4 4
+50 5 5
+60 6 6
 ```
 
 `lag` and `lead` look at neighbouring rows in the partition; the default offset is 1 and the default value is NULL. A literal third argument replaces the default:
@@ -141,18 +161,18 @@ show("select k, v, lag(v, 1, 0) over (partition by k order by v) as prev from t 
 Output:
 
 ```text
-Int32(1) Int64(10) Null Int64(20)
-Int32(1) Int64(20) Int64(10) Null
-Int32(2) Int64(30) Null Int64(40)
-Int32(2) Int64(40) Int64(30) Null
-Int32(3) Int64(50) Null Int64(60)
-Int32(3) Int64(60) Int64(50) Null
-Int32(1) Int64(10) Int64(0)
-Int32(1) Int64(20) Int64(10)
-Int32(2) Int64(30) Int64(0)
-Int32(2) Int64(40) Int64(30)
-Int32(3) Int64(50) Int64(0)
-Int32(3) Int64(60) Int64(50)
+1 10 Null 20
+1 20 10 Null
+2 30 Null 40
+2 40 30 Null
+3 50 Null 60
+3 60 50 Null
+1 10 0
+1 20 10
+2 30 0
+2 40 30
+3 50 0
+3 60 50
 ```
 
 `first_value` and `last_value` pick the frame's first and last rows. With no explicit frame, the frame runs from the partition start to the current row, so `last_value` is the current row:
@@ -164,12 +184,12 @@ show("select k, v, first_value(v) over (partition by k order by v) as f, last_va
 Output:
 
 ```text
-Int32(1) Int64(10) Int64(10) Int64(10)
-Int32(1) Int64(20) Int64(10) Int64(20)
-Int32(2) Int64(30) Int64(30) Int64(30)
-Int32(2) Int64(40) Int64(30) Int64(40)
-Int32(3) Int64(50) Int64(50) Int64(50)
-Int32(3) Int64(60) Int64(50) Int64(60)
+1 10 10 10
+1 20 10 20
+2 30 30 30
+2 40 30 40
+3 50 50 50
+3 60 50 60
 ```
 
 `percent_rank` is `(rank - 1) / (count - 1)`, `cume_dist` is the share of rows at or before the current one, and `ntile(n)` splits the partition into `n` buckets:
@@ -181,12 +201,12 @@ show("select v, percent_rank() over (order by v) as p, cume_dist() over (order b
 Output:
 
 ```text
-Int64(10) Float64(0.0) Float64(0.16666666666666666) Int64(1)
-Int64(20) Float64(0.2) Float64(0.3333333333333333) Int64(1)
-Int64(30) Float64(0.4) Float64(0.5) Int64(1)
-Int64(40) Float64(0.6) Float64(0.6666666666666666) Int64(2)
-Int64(50) Float64(0.8) Float64(0.8333333333333334) Int64(2)
-Int64(60) Float64(1.0) Float64(1.0) Int64(2)
+10 0.0 0.16666666666666666 1
+20 0.2 0.3333333333333333 1
+30 0.4 0.5 1
+40 0.6 0.6666666666666666 2
+50 0.8 0.8333333333333334 2
+60 1.0 1.0 2
 ```
 
 `nth_value(col, n)` picks the n-th row of the frame; it is NULL when the frame has fewer than `n` rows. An explicit frame names its bounds with `UNBOUNDED PRECEDING`/`FOLLOWING`, `CURRENT ROW`, or `N PRECEDING`/`FOLLOWING`, in `ROWS` or `RANGE`:
@@ -199,18 +219,18 @@ show("select k, v, sum(v) over (partition by k order by v rows between 1 precedi
 Output:
 
 ```text
-Int32(1) Int64(10) Null
-Int32(1) Int64(20) Int64(20)
-Int32(2) Int64(30) Null
-Int32(2) Int64(40) Int64(40)
-Int32(3) Int64(50) Null
-Int32(3) Int64(60) Int64(60)
-Int32(1) Int64(10) Int64(30)
-Int32(1) Int64(20) Int64(30)
-Int32(2) Int64(30) Int64(70)
-Int32(2) Int64(40) Int64(70)
-Int32(3) Int64(50) Int64(110)
-Int32(3) Int64(60) Int64(110)
+1 10 Null
+1 20 20
+2 30 Null
+2 40 40
+3 50 Null
+3 60 60
+1 10 30
+1 20 30
+2 30 70
+2 40 70
+3 50 110
+3 60 110
 ```
 
 Aggregates windowed over a partition repeat the partition total on every row. With an `ORDER BY`, the default frame runs from the partition start to the current row, peers included:
@@ -223,18 +243,18 @@ show("select k, v, avg(v) over (partition by k order by v rows between 1 precedi
 Output:
 
 ```text
-Int32(1) Int64(10) Int64(30)
-Int32(1) Int64(20) Int64(30)
-Int32(2) Int64(30) Int64(70)
-Int32(2) Int64(40) Int64(70)
-Int32(3) Int64(50) Int64(110)
-Int32(3) Int64(60) Int64(110)
-Int32(1) Int64(10) Float64(10.0)
-Int32(1) Int64(20) Float64(15.0)
-Int32(2) Int64(30) Float64(30.0)
-Int32(2) Int64(40) Float64(35.0)
-Int32(3) Int64(50) Float64(50.0)
-Int32(3) Int64(60) Float64(55.0)
+1 10 30
+1 20 30
+2 30 70
+2 40 70
+3 50 110
+3 60 110
+1 10 10.0
+1 20 15.0
+2 30 30.0
+2 40 35.0
+3 50 50.0
+3 60 55.0
 ```
 
 A named window is defined once with `WINDOW w AS (...)` and reused with `OVER w`:
@@ -246,12 +266,12 @@ show("select k, v, sum(v) over w as s from t window w as (partition by k) order 
 Output:
 
 ```text
-Int32(1) Int64(10) Int64(30)
-Int32(1) Int64(20) Int64(30)
-Int32(2) Int64(30) Int64(70)
-Int32(2) Int64(40) Int64(70)
-Int32(3) Int64(50) Int64(110)
-Int32(3) Int64(60) Int64(110)
+1 10 30
+1 20 30
+2 30 70
+2 40 70
+3 50 110
+3 60 110
 ```
 
 ```scala source=examples/SqlWindows.scala
@@ -259,6 +279,8 @@ import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlWindows:
+  case class Ranked(customer: Int, amount: Long, n: Long)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -267,22 +289,23 @@ object SqlWindows:
       ),
     )
 
-    Sql.run(
+    val result = Sql.run(
       "select customer, amount, row_number() over (partition by customer order by amount) as n from orders",
       Map("orders" -> orders),
-    ) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    )
+    result match
+      case QueryResult.Rows(_) => result.as[Ranked].foreach(rank => println(s"${rank.customer} ${rank.amount} ${rank.n}"))
       case QueryResult.Value(_, _) => println("unexpected scalar")
 ```
 
 Output:
 
 ```text
-Int32(1) Int64(15) Int64(1)
-Int32(1) Int64(40) Int64(2)
-Int32(2) Int64(20) Int64(1)
-Int32(2) Int64(80) Int64(2)
-Int32(3) Int64(5) Int64(1)
+1 15 1
+1 40 2
+2 20 1
+2 80 2
+3 5 1
 ```
 
 ## Aggregates {#aggregates}
@@ -309,8 +332,8 @@ Some(6)
 Some(3)
 Some(6)
 Some(210)
-Float64(35.0)
-Utf8(a-b-c)
+35.0
+a-b-c
 Some(60)
 Some(0)
 ```
@@ -327,12 +350,12 @@ show("select k, count(*) as n from t group by k having count(*) > 1 order by k")
 Output:
 
 ```text
-Int32(1) Int64(2) Int64(30)
-Int32(2) Int64(2) Int64(70)
-Int32(3) Int64(2) Int64(110)
-Int32(1) Int64(2)
-Int32(2) Int64(2)
-Int32(3) Int64(2)
+1 2 30
+2 2 70
+3 2 110
+1 2
+2 2
+3 2
 ```
 
 Aggregates also run over partitions with `OVER`; see [Windows](#windows) for windowed `sum`, `count`, `avg`, `min`, and `max`.
@@ -351,18 +374,18 @@ show("select ucase(s), lcase(s) from t order by id")
 Output:
 
 ```text
-Utf8(ALPHA) Utf8(alpha)
-Utf8(BETA) Utf8(beta)
-Utf8(GAMMA) Utf8(gamma)
-Utf8(DELTA) Utf8(delta)
-Utf8(AB) Utf8(ab)
-Utf8(A-B-C) Utf8(a-b-c)
-Utf8(ALPHA) Utf8(alpha)
-Utf8(BETA) Utf8(beta)
-Utf8(GAMMA) Utf8(gamma)
-Utf8(DELTA) Utf8(delta)
-Utf8(AB) Utf8(ab)
-Utf8(A-B-C) Utf8(a-b-c)
+ALPHA alpha
+BETA beta
+GAMMA gamma
+DELTA delta
+AB ab
+A-B-C a-b-c
+ALPHA alpha
+BETA beta
+GAMMA gamma
+DELTA delta
+AB ab
+A-B-C a-b-c
 ```
 
 `trim`, `ltrim`, and `rtrim` remove whitespace, or a character set when one is given:
@@ -376,19 +399,19 @@ show("select trim(both 'a' from s) from t order by id")
 Output:
 
 ```text
-Utf8(alpha) Utf8(alpha) Utf8(alpha)
-Utf8(beta) Utf8(beta) Utf8(beta)
-Utf8(gamma) Utf8(gamma) Utf8(gamma)
-Utf8(delta) Utf8(delta) Utf8(delta)
-Utf8(ab) Utf8(ab) Utf8(ab)
-Utf8(a-b-c) Utf8(a-b-c) Utf8(a-b-c)
-Utf8(ab) Utf8(b ) Utf8(a)
-Utf8(lph)
-Utf8(bet)
-Utf8(gamm)
-Utf8(delt)
-Utf8(b)
-Utf8(-b-c)
+alpha alpha alpha
+beta beta beta
+gamma gamma gamma
+delta delta delta
+ab ab ab
+a-b-c a-b-c a-b-c
+ab b  a
+lph
+bet
+gamm
+delt
+b
+-b-c
 ```
 
 `concat` joins its arguments, `concat_ws` joins with a separator, and `reverse` reverses a string:
@@ -402,24 +425,24 @@ show("select reverse(s) from t order by id")
 Output:
 
 ```text
-Utf8(alpha-alpha)
-Utf8(beta-beta)
-Utf8(gamma-gamma)
-Utf8(delta-delta)
-Utf8(ab-ab)
-Utf8(a-b-c-a-b-c)
-Utf8(alpha-alpha)
-Utf8(beta-beta)
-Utf8(gamma-gamma)
-Utf8(delta-delta)
-Utf8(ab-ab)
-Utf8(a-b-c-a-b-c)
-Utf8(ahpla)
-Utf8(ateb)
-Utf8(ammag)
-Utf8(atled)
-Utf8(ba)
-Utf8(c-b-a)
+alpha-alpha
+beta-beta
+gamma-gamma
+delta-delta
+ab-ab
+a-b-c-a-b-c
+alpha-alpha
+beta-beta
+gamma-gamma
+delta-delta
+ab-ab
+a-b-c-a-b-c
+ahpla
+ateb
+ammag
+atled
+ba
+c-b-a
 ```
 
 `length`, `len`, `char_length`, and `character_length` count characters; Scarlet returns an `Int32` (DuckDB returns an `Int64`):
@@ -431,12 +454,12 @@ show("select length(s), len(s), char_length(s), character_length(s) from t order
 Output:
 
 ```text
-Int32(5) Int32(5) Int32(5) Int32(5)
-Int32(4) Int32(4) Int32(4) Int32(4)
-Int32(5) Int32(5) Int32(5) Int32(5)
-Int32(5) Int32(5) Int32(5) Int32(5)
-Int32(2) Int32(2) Int32(2) Int32(2)
-Int32(5) Int32(5) Int32(5) Int32(5)
+5 5 5 5
+4 4 4 4
+5 5 5 5
+5 5 5 5
+2 2 2 2
+5 5 5 5
 ```
 
 `substring` takes a start and an optional length. The comma form is `substring(s, from[, len])` (also `substr`); the SQL form is `substring(s FROM from FOR len)`, and `FOR` may appear without `FROM`:
@@ -451,25 +474,25 @@ show("select substring(s for 2) from t order by id limit 1")
 Output:
 
 ```text
-Utf8(lpha)
-Utf8(eta)
-Utf8(amma)
-Utf8(elta)
-Utf8(b)
-Utf8(-b-c)
-Utf8(alp)
-Utf8(bet)
-Utf8(gam)
-Utf8(del)
-Utf8(ab)
-Utf8(a-b)
-Utf8(lp)
-Utf8(et)
-Utf8(am)
-Utf8(el)
-Utf8(b)
-Utf8(-b)
-Utf8(al)
+lpha
+eta
+amma
+elta
+b
+-b-c
+alp
+bet
+gam
+del
+ab
+a-b
+lp
+et
+am
+el
+b
+-b
+al
 ```
 
 `substring(s, 2 for 2)` — a `FOR` without `FROM` in the comma form — is refused with `substring without FROM is not supported`.
@@ -485,24 +508,24 @@ show("select instr(s, 'a') from t order by id")
 Output:
 
 ```text
-Int32(1)
-Int32(4)
-Int32(2)
-Int32(5)
-Int32(1)
-Int32(1)
-Int32(1)
-Int32(4)
-Int32(2)
-Int32(5)
-Int32(1)
-Int32(1)
-Int32(1)
-Int32(4)
-Int32(2)
-Int32(5)
-Int32(1)
-Int32(1)
+1
+4
+2
+5
+1
+1
+1
+4
+2
+5
+1
+1
+1
+4
+2
+5
+1
+1
 ```
 
 The comma form `position('a', s)` is refused with `that function is not supported`.
@@ -519,20 +542,20 @@ show("select repeat(s, 0) from t order by id limit 1")
 Output:
 
 ```text
-Utf8(al) Utf8(a)
-Utf8(be) Utf8(a)
-Utf8(ga) Utf8(a)
-Utf8(de) Utf8(a)
-Utf8(ab) Utf8(b)
-Utf8(a-) Utf8(c)
-Utf8(alphaalpha)
-Utf8(betabeta)
-Utf8(gammagamma)
-Utf8(deltadelta)
-Utf8(abab)
-Utf8(a-b-ca-b-c)
-Utf8(alph)
-Utf8()
+al a
+be a
+ga a
+de a
+ab b
+a- c
+alphaalpha
+betabeta
+gammagamma
+deltadelta
+abab
+a-b-ca-b-c
+alph
+
 ```
 
 `contains`, `starts_with` (also `prefix`), and `ends_with` (also `suffix`) test for a substring:
@@ -545,18 +568,18 @@ show("select ends_with(s, 'a'), suffix(s, 'a') from t order by id")
 Output:
 
 ```text
-Bool(true) Bool(true) Bool(true)
-Bool(true) Bool(false) Bool(false)
-Bool(true) Bool(false) Bool(false)
-Bool(true) Bool(false) Bool(false)
-Bool(true) Bool(true) Bool(true)
-Bool(true) Bool(true) Bool(true)
-Bool(true) Bool(true)
-Bool(true) Bool(true)
-Bool(true) Bool(true)
-Bool(true) Bool(true)
-Bool(false) Bool(false)
-Bool(false) Bool(false)
+true true true
+true false false
+true false false
+true false false
+true true true
+true true true
+true true
+true true
+true true
+true true
+false false
+false false
 ```
 
 `lpad`/`rpad` pad to `n` characters with a fill string. The three-argument form is required; the two-argument form is refused with `that function is not supported`:
@@ -569,18 +592,18 @@ show("select rpad(s, 7, '*') from t order by id")
 Output:
 
 ```text
-Utf8(**alpha)
-Utf8(***beta)
-Utf8(**gamma)
-Utf8(**delta)
-Utf8(*****ab)
-Utf8(**a-b-c)
-Utf8(alpha**)
-Utf8(beta***)
-Utf8(gamma**)
-Utf8(delta**)
-Utf8(ab*****)
-Utf8(a-b-c**)
+**alpha
+***beta
+**gamma
+**delta
+*****ab
+**a-b-c
+alpha**
+beta***
+gamma**
+delta**
+ab*****
+a-b-c**
 ```
 
 `replace` substitutes every occurrence; `translate` maps characters one by one:
@@ -593,18 +616,18 @@ show("select translate(s, 'ab', 'XY') from t order by id")
 Output:
 
 ```text
-Utf8(XlphX)
-Utf8(betX)
-Utf8(gXmmX)
-Utf8(deltX)
-Utf8(Xb)
-Utf8(X-b-c)
-Utf8(XlphX)
-Utf8(YetX)
-Utf8(gXmmX)
-Utf8(deltX)
-Utf8(XY)
-Utf8(X-Y-c)
+XlphX
+betX
+gXmmX
+deltX
+Xb
+X-b-c
+XlphX
+YetX
+gXmmX
+deltX
+XY
+X-Y-c
 ```
 
 `split_part(s, delimiter, index)` returns the 1-based field; a negative index counts from the end:
@@ -617,18 +640,18 @@ show("select split_part(s, '-', -1) from t order by id")
 Output:
 
 ```text
-Utf8(alpha) Utf8()
-Utf8(beta) Utf8()
-Utf8(gamma) Utf8()
-Utf8(delta) Utf8()
-Utf8(ab) Utf8()
-Utf8(a) Utf8(b)
-Utf8(alpha)
-Utf8(beta)
-Utf8(gamma)
-Utf8(delta)
-Utf8(ab)
-Utf8(c)
+alpha 
+beta 
+gamma 
+delta 
+ab 
+a b
+alpha
+beta
+gamma
+delta
+ab
+c
 ```
 
 `ascii` returns the first character's code, or 0 for an empty string; `chr` takes an `Int32` code. `md5` returns the hex digest of a text argument:
@@ -641,18 +664,18 @@ show("select md5(s) from t order by id")
 Output:
 
 ```text
-Int32(97) Utf8(a)
-Int32(98) Utf8(a)
-Int32(103) Utf8(a)
-Int32(100) Utf8(a)
-Int32(97) Utf8(a)
-Int32(97) Utf8(a)
-Utf8(2c1743a391305fbf367df8e4f069f9f9)
-Utf8(987bcab01b929eb2c07877b224215c92)
-Utf8(05b048d7242cb7b8b57cfa3b1d65ecea)
-Utf8(63bcabf86a9a991864777c631c5b7617)
-Utf8(187ef4436122d1cc2f40dc2b92f0eba0)
-Utf8(7b193b3d33184464106f41ddf733783b)
+97 a
+98 a
+103 a
+100 a
+97 a
+97 a
+2c1743a391305fbf367df8e4f069f9f9
+987bcab01b929eb2c07877b224215c92
+05b048d7242cb7b8b57cfa3b1d65ecea
+63bcabf86a9a991864777c631c5b7617
+187ef4436122d1cc2f40dc2b92f0eba0
+7b193b3d33184464106f41ddf733783b
 ```
 
 `chr(v)` on an `Int64` column is refused with `chr of Int64 is not supported`; `md5(v)` is refused with `md5 of Int64 is not supported`.
@@ -666,12 +689,12 @@ show("select s || '-' || s from t order by id")
 Output:
 
 ```text
-Utf8(alpha-alpha)
-Utf8(beta-beta)
-Utf8(gamma-gamma)
-Utf8(delta-delta)
-Utf8(ab-ab)
-Utf8(a-b-c-a-b-c)
+alpha-alpha
+beta-beta
+gamma-gamma
+delta-delta
+ab-ab
+a-b-c-a-b-c
 ```
 
 ## Pattern matching {#patterns}
@@ -687,24 +710,24 @@ show("select regexp_matches(s, 'a') from t order by id")
 Output:
 
 ```text
-Bool(true)
-Bool(false)
-Bool(false)
-Bool(false)
-Bool(true)
-Bool(true)
-Bool(false)
-Bool(false)
-Bool(false)
-Bool(false)
-Bool(false)
-Bool(false)
-Bool(true)
-Bool(true)
-Bool(true)
-Bool(true)
-Bool(true)
-Bool(true)
+true
+false
+false
+false
+true
+true
+false
+false
+false
+false
+false
+false
+true
+true
+true
+true
+true
+true
 ```
 
 The pattern must be a literal string: `regexp_matches(s, 'a' || 'b')` is refused with `that SQL syntax is not supported`.
@@ -801,6 +824,11 @@ import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlJoinsSetsSubqueries:
+  case class Joined(id: Int, amount: Option[Long])
+  case class Customer(customer: Int)
+  case class Amount(amount: Long)
+  case class CustomerAmount(customer: Int, amount: Long)
+
   def main(args: Array[String]): Unit =
     val customers = Dataset.fromColumns(
       Vector(
@@ -815,52 +843,71 @@ object SqlJoinsSetsSubqueries:
       ),
     )
     val tables = Map("customers" -> customers, "orders" -> orders)
-    val queries = List(
-      "select c.id, o.amount from customers c join orders o on o.customer = c.id order by c.id, o.amount",
-      "select c.id, o.amount from customers c left join orders o on o.customer = c.id order by c.id, o.amount",
-      "select distinct customer from orders order by customer",
-      "select amount from orders union select amount from orders order by amount",
-      "select customer from orders where amount in (select amount from orders where amount > 30) order by customer, amount",
-      "select customer from orders o where exists (select * from customers c where c.id = o.customer) order by customer, amount",
-      "with big as (select customer, amount from orders where amount > 30) select customer, amount from big order by amount",
-    )
-    for query <- queries do
-      Sql.run(query, tables) match
-        case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+
+    def joined(sql: String): Unit =
+      val result = Sql.run(sql, tables)
+      result match
+        case QueryResult.Rows(_) => result.as[Joined].foreach(j => println(s"${j.id} ${j.amount.getOrElse("Null")}"))
         case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def customersOnly(sql: String): Unit =
+      val result = Sql.run(sql, tables)
+      result match
+        case QueryResult.Rows(_) => result.as[Customer].foreach(c => println(c.customer))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def amounts(sql: String): Unit =
+      val result = Sql.run(sql, tables)
+      result match
+        case QueryResult.Rows(_) => result.as[Amount].foreach(a => println(a.amount))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def customerAmounts(sql: String): Unit =
+      val result = Sql.run(sql, tables)
+      result match
+        case QueryResult.Rows(_) => result.as[CustomerAmount].foreach(c => println(s"${c.customer} ${c.amount}"))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    joined("select c.id, o.amount from customers c join orders o on o.customer = c.id order by c.id, o.amount")
+    joined("select c.id, o.amount from customers c left join orders o on o.customer = c.id order by c.id, o.amount")
+    customersOnly("select distinct customer from orders order by customer")
+    amounts("select amount from orders union select amount from orders order by amount")
+    customersOnly("select customer from orders where amount in (select amount from orders where amount > 30) order by customer, amount")
+    customersOnly("select customer from orders o where exists (select * from customers c where c.id = o.customer) order by customer, amount")
+    customerAmounts("with big as (select customer, amount from orders where amount > 30) select customer, amount from big order by amount")
 ```
 
 Output:
 
 ```text
-Int32(1) Int64(15)
-Int32(1) Int64(40)
-Int32(2) Int64(20)
-Int32(2) Int64(80)
-Int32(3) Int64(5)
-Int32(1) Int64(15)
-Int32(1) Int64(40)
-Int32(2) Int64(20)
-Int32(2) Int64(80)
-Int32(3) Int64(5)
-Int32(4) Null
-Int32(1)
-Int32(2)
-Int32(3)
-Int64(5)
-Int64(15)
-Int64(20)
-Int64(40)
-Int64(80)
-Int32(1)
-Int32(2)
-Int32(1)
-Int32(1)
-Int32(2)
-Int32(2)
-Int32(3)
-Int32(1) Int64(40)
-Int32(2) Int64(80)
+1 15
+1 40
+2 20
+2 80
+3 5
+1 15
+1 40
+2 20
+2 80
+3 5
+4 Null
+1
+2
+3
+5
+15
+20
+40
+80
+1
+2
+1
+1
+2
+2
+3
+1 40
+2 80
 ```
 
 ## Functions {#functions}
@@ -948,6 +995,12 @@ import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlNumericDatesNulls:
+  case class LongValue(v: Long)
+  case class DecimalValue(v: scala.math.BigDecimal)
+  case class InstantValue(v: java.time.Instant)
+  case class IntValue(v: Int)
+  case class TextValue(v: String)
+
   def main(args: Array[String]): Unit =
     val t = Dataset.fromColumns(
       Vector(
@@ -957,31 +1010,56 @@ object SqlNumericDatesNulls:
         Column.timestamp("ts", Array(1798727415000000L)),
       ),
     )
-    val queries = List(
-      "select abs(x) from t",
-      "select greatest(x, y, 0) from t",
-      "select round(2.567, 2) from t",
-      "select date_trunc('minute', ts) from t",
-      "select extract(year from ts) from t",
-      "select coalesce(null, y, 99) from t",
-      "select iif(x < 0, 'neg', 'non-neg') from t",
-    )
-    for query <- queries do
-      Sql.run(query, Map("t" -> t)) match
-        case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+
+    def longs(sql: String): Unit =
+      val result = Sql.run(sql, Map("t" -> t))
+      result match
+        case QueryResult.Rows(_) => result.as[LongValue].foreach(v => println(v.v))
         case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def decimals(sql: String): Unit =
+      val result = Sql.run(sql, Map("t" -> t))
+      result match
+        case QueryResult.Rows(_) => result.as[DecimalValue].foreach(v => println(v.v))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def instants(sql: String): Unit =
+      val result = Sql.run(sql, Map("t" -> t))
+      result match
+        case QueryResult.Rows(_) => result.as[InstantValue].foreach(v => println(v.v))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def ints(sql: String): Unit =
+      val result = Sql.run(sql, Map("t" -> t))
+      result match
+        case QueryResult.Rows(_) => result.as[IntValue].foreach(v => println(v.v))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    def texts(sql: String): Unit =
+      val result = Sql.run(sql, Map("t" -> t))
+      result match
+        case QueryResult.Rows(_) => result.as[TextValue].foreach(v => println(v.v))
+        case QueryResult.Value(_, _) => println("unexpected scalar")
+
+    longs("select abs(x) as v from t")
+    longs("select greatest(x, y, 0) as v from t")
+    decimals("select round(2.567, 2) as v from t")
+    instants("select date_trunc('minute', ts) as v from t")
+    ints("select extract(year from ts) as v from t")
+    longs("select coalesce(null, y, 99) as v from t")
+    texts("select iif(x < 0, 'neg', 'non-neg') as v from t")
 ```
 
 Output:
 
 ```text
-Int64(7)
-Int64(2)
-Decimal(4,2,257)
-Timestamp(1798727400000000)
-Int32(2026)
-Int64(2)
-Utf8(neg)
+7
+2
+2.57
+2026-12-31T14:30:00Z
+2026
+2
+neg
 ```
 
 Pattern matching: `regexp_matches(source, 'pattern')` with a literal pattern. `regexp_replace` and `regexp_extract` are refused. See [Pattern matching](#patterns).
@@ -995,23 +1073,26 @@ import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.sql.{PreparedQuery, QueryResult, SqlParam}
 
 object SqlParams:
+  case class Ordered(customer: Int, amount: Long)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(Vector(
       Column.int32("customer", Array(1, 1, 2, 2, 3)),
       Column.int64("amount", Array(40L, 15L, 20L, 80L, 5L)),
     ))
     val prepared = PreparedQuery.prepare("select customer, amount from orders where amount > ? order by amount")
-    prepared.run(Map("orders" -> orders), Seq(SqlParam.Int(19)), com.ewoodbury.scarlet.core.QueryOptions.default) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
+    val result = prepared.run(Map("orders" -> orders), Seq(SqlParam.Int(19)), com.ewoodbury.scarlet.core.QueryOptions.default)
+    result match
+      case QueryResult.Rows(_) => result.as[Ordered].foreach(o => println(s"${o.customer} ${o.amount}"))
       case QueryResult.Value(_, _) => println("unexpected scalar")
 ```
 
 Output:
 
 ```text
-Int32(2) Int64(20)
-Int32(1) Int64(40)
-Int32(2) Int64(80)
+2 20
+1 40
+2 80
 ```
 
 ## Explain without running {#explain}
