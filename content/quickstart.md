@@ -61,8 +61,11 @@ grace: 100
 
 ```scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
+import com.ewoodbury.scarlet.sql.Sql
 
 object Table:
+  case class Order(customer: Int, amount: Long, note: String)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -73,18 +76,21 @@ object Table:
     )
 
     println(s"rows: ${orders.count()}")
-    orders.collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount, note from orders", Map("orders" -> orders))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount} ${order.note}") }
 ```
 
 Output:
 
 ```text
 rows: 5
-Int32(1) Int64(40) Utf8(first)
-Int32(1) Int64(15) Utf8(second)
-Int32(2) Int64(20) Utf8(first)
-Int32(2) Int64(80) Utf8(second)
-Int32(3) Int64(5) Utf8(first)
+1 40 first
+1 15 second
+2 20 first
+2 80 second
+3 5 first
 ```
 
 See [Datasets and tables](datasets.html) and [Types and nulls](types.html) for the full kind list and null rules.
@@ -95,10 +101,11 @@ See [Datasets and tables](datasets.html) and [Types and nulls](types.html) for t
 
 ```scala
 import com.ewoodbury.scarlet.api.{Column, Dataset}
-import com.ewoodbury.scarlet.core.Row
 import com.ewoodbury.scarlet.sql.{QueryResult, Sql}
 
 object SqlTotals:
+  case class Total(customer: Int, total: Long)
+
   def main(args: Array[String]): Unit =
     val orders = Dataset.fromColumns(
       Vector(
@@ -108,24 +115,26 @@ object SqlTotals:
     )
     val tables = Map("orders" -> orders)
 
-    Sql.run(
-      "select customer, sum(amount) as total from orders group by customer order by customer",
-      tables,
-    ) match
-      case QueryResult.Rows(rows) => rows.collect().foreach(row => println(row.cells.mkString(" ")))
-      case QueryResult.Value(total, _) => println(total)
+    Sql
+      .run(
+        "select customer, sum(amount) as total from orders group by customer order by customer",
+        tables,
+      )
+      .as[Total]
+      .foreach { total => println(s"${total.customer} ${total.total}") }
 
     Sql.run("select count(*) from orders", tables) match
-      case QueryResult.Value(total, _) => println(s"count: $total")
+      case QueryResult.Value(Some(total), _) => println(s"count: $total")
+      case QueryResult.Value(None, _) => println("count: null")
       case QueryResult.Rows(_) => println("unexpected rows")
 ```
 
 Output:
 
 ```text
-Int32(1) Int64(55)
-Int32(2) Int64(100)
-Int32(3) Int64(5)
+1 55
+2 100
+3 5
 count: 5
 ```
 
@@ -141,8 +150,11 @@ import java.nio.file.Files
 import com.ewoodbury.scarlet.api.{Column, Dataset}
 import com.ewoodbury.scarlet.core.{ColumnField, ColumnKind}
 import com.ewoodbury.scarlet.parquet.{ParquetReader, ParquetWriter}
+import com.ewoodbury.scarlet.sql.Sql
 
 object ParquetRoundTrip:
+  case class Order(customer: Int, amount: Long)
+
   def main(args: Array[String]): Unit =
     val path = Files.createTempFile("orders", ".parquet")
     val orders = Dataset.fromColumns(
@@ -157,16 +169,19 @@ object ParquetRoundTrip:
       ColumnField("customer", ColumnKind.Int32),
       ColumnField("amount", ColumnKind.Int64),
     )
-    ParquetReader.read(path, schema).collect().foreach(row => println(row.cells.mkString(" ")))
+    Sql
+      .run("select customer, amount from read", Map("read" -> ParquetReader.read(path, schema)))
+      .as[Order]
+      .foreach { order => println(s"${order.customer} ${order.amount}") }
     Files.deleteIfExists(path)
 ```
 
 Output:
 
 ```text
-Int32(1) Int64(40)
-Int32(1) Int64(15)
-Int32(2) Int64(20)
+1 40
+1 15
+2 20
 ```
 
 See [I/O and Parquet](io.html).
