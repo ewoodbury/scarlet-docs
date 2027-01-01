@@ -29,7 +29,7 @@ jobs:
           repository: ewoodbury/scarlet
           # Pinned so a docs change is checked against one Scarlet revision.
           # Update this when an example has to follow a newer main.
-          ref: a4271a48de2e371fe87f455ecef8dedf997727de
+          ref: d0a9dac99b7e3b4c7733e5ba671f597bd38ed009
           path: scarlet
 
       - name: Set up JDK 17
