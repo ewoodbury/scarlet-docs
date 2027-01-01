@@ -34,6 +34,7 @@ execution | Execution | The plan, the rewrite engine, the physical planner, the 
 sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
 java-service-parquet | Java and Parquet | Querying Parquet files and folders from a Java 17 service, with one reused engine.
+api-guide-datasets | API guide: datasets | Filtering, mapping, grouping, sorting, joins, and reading results in Scala and Java.
 api-dataset | api | Dataset, Column, Table, and ScarletEngine.
 api-sql | sql | Sql, PreparedQuery, SqlParam, and QueryResult.
 api-io | io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
