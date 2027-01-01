@@ -4,7 +4,7 @@ A single-node, accelerated, columnar query engine for the JVM, written in Scala 
 
 - **Correctness:** strong testing and type safety
 - **Simplicity:** 100% pure JVM, no native interface
-- **Performance:** on par with DuckDB, ~4x faster than local Spark
+- **Performance:** on par with DuckDB, ~8x faster than local Spark
 - **Usefulness:** made for real-world systems
 
 ## Key features {#features}
