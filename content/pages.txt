@@ -13,6 +13,7 @@ benchmarks | Benchmarks | Cross-engine recordings against DuckDB 2.0.0, includin
 
 ## User Guide
 guide | Guide | From an empty project to a query in a service, in Java and Scala.
+coming-from-spark-duckdb | Coming from Spark or DuckDB | Moving a small analysis into an in-process JVM application, in Scala and Java.
 quickstart | Scala quickstart | Typed datasets, tables, SQL and I/O in short Scala programs.
 datasets | Datasets and tables | Building a Dataset, tables of rows, laziness, and actions.
 transformations | Transformations | Map, filter, set operations, sorting, and aggregation over keys.
