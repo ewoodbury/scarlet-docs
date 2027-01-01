@@ -4,7 +4,7 @@ Four ideas explain most of what Scarlet does. Read this page once, and the rest 
 
 ## It is a library {#library}
 
-Scarlet runs inside your process, like a JSON parser does. There is no server, no cluster and no session to start. You call a method, your own threads and heap do the work, and plain objects come back.
+Scarlet runs inside your process, like a JSON parser does. There is no server, no cluster and no session to start. You call a method, the work happens on threads in your own process, and plain objects come back.
 
 This has one consequence to remember: a query shares the heap with your application. [Running in a service](services.html) shows how to keep each in its place.
 
