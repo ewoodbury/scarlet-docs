@@ -36,6 +36,7 @@ sql | SQL | Running SELECT statements over wide collections, handling results, a
 java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
 java-service-parquet | Java and Parquet | Querying Parquet files and folders from a Java 17 service, with one reused engine.
 api-guide-datasets | API guide: datasets | Filtering, mapping, grouping, sorting, joins, and reading results in Scala and Java.
+api-guide-types | API guide: types | Scalar kinds, nulls, and nested structs, lists and maps in Scala and Java.
 api-guide-user-functions | API guide: user functions | Registering and calling JVM methods from SQL and column plans in Scala and Java.
 api-guide-sql | API guide: SQL | Running queries, parameters, prepared queries, results, and errors in Scala and Java.
 api-guide-reading-writing | API guide: reading and writing | Building tables, declared schemas, and CSV, NDJSON and Parquet round trips in Scala and Java.
