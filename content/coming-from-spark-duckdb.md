@@ -4,10 +4,8 @@ Scarlet is an in-process JVM engine: one `Engine`, one JVM, no cluster,
 no driver and no separate process. The shape of the work is familiar —
 build a table, run SQL over it, read plain values back — but there is
 no session to start and no DataFrame API to learn first. This page
-moves one small analysis over, in Scala and Java side by side. For the
-full statement list see the [SQL guide](sql.html), for I/O the
-[I/O and Parquet](io.html) page, and for the detailed API the
-[API guide](api-guide-datasets.html).
+moves one small analysis over, in Scala and Java side by side. The
+[API reference](api.html) has every type and method.
 
 ## The shape of a query
 
@@ -217,7 +215,7 @@ Output:
 | `i / 0` | Error | `Infinity` | `Infinity` |
 | `i % 0` | Error | Error | Error: `divide by zero` |
 | NaN in `ORDER BY` | Last | Last | Last, after every number, in both directions |
-| Nulls in `ORDER BY` | Last | Last | Last, in both directions |
+| Nulls in `ORDER BY` | First ascending, last descending | Last | Last, in both directions |
 
 Division follows DuckDB, not Spark's integer `div`: `/` widens
 integers to `Float64`, and `//` truncates. A zero divisor is an error
@@ -226,12 +224,10 @@ operands and for integers too. NaN compares greater than every number,
 so it sorts after them ascending and first descending; nulls sort last
 in both directions. The full list of what 0.1 refuses — including
 `FLOAT` and `DOUBLE` group keys and whole nested columns as keys — is
-in [Query limits](limits.html#what-0-1-does-not-do).
+in [SQL language](sql.html#not-supported).
 
 ## Next
 
-- [Guide](guide.html) — from an empty project to a query in a service.
-- [SQL guide](sql.html) — every supported statement and function.
-- [I/O and Parquet](io.html) — CSV, NDJSON, Parquet and JDBC.
-- [API guide: datasets](api-guide-datasets.html) — filtering, mapping,
-  grouping and joins in Scala and Java.
+- [Guide](guide.html): from an empty project to a query in a service.
+- [Ask questions with SQL](queries.html): what is special about SQL here.
+- [SQL language](sql.html): every supported clause and function.

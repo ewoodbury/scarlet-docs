@@ -27,6 +27,12 @@ scripts/
 CNAME                   scarletdev.com
 ```
 
+## How the docs are organised
+
+- **User Guide** (`guide`, `how-it-works`, `data`, `queries`, `datasets`, `services`, `speed`): chapters to read in order. Short, in plain words, one idea at a time. Details belong in the reference.
+- **API Reference** (`api`, `api-*`, `sql`): for looking things up, and for agents. Every `api-*` page has the same parts: Import, Signatures, Rules, Errors, Not supported, Example. `make check-examples` compares the signatures with the Scarlet sources.
+- The build also writes `docs/llms-full.txt`, the whole reference as one Markdown file.
+
 ## Build and preview
 
 ```sh
@@ -50,7 +56,7 @@ make check        # build, then scripts/check.py
 - local assets exist and images have alt text
 - every page has one `h1`, unique IDs, and no script tags
 - CSS braces are balanced
-- code blocks marked `data-source` match their files — currently the Java listing in `docs/java.html` against `examples/Totals.java`
+- code blocks marked `data-source` match their files — such as the examples on the API pages
 
 ## Deployment
 

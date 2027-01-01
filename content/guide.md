@@ -121,7 +121,7 @@ CountryTotal[country=GB, total=15.0]
 CountryTotal[country=US, total=80.0]
 ```
 
-Tables can come from different places. A CSV file, the result of a JDBC query and a list of your own objects can meet in one join. [I/O and Parquet](io.html) has the readers, and [SQL](sql.html) lists what a statement can contain.
+Tables can come from different places. A CSV file, the result of a JDBC query and a list of your own objects can meet in one join. [Bring in your data](data.html) has the other readers, and [SQL](sql.html) lists what a statement can contain.
 
 ## 5. Call your own method {#function}
 
@@ -141,7 +141,7 @@ Register it under a name. In Java, a static method needs its class and its name.
 ```scala source=examples/Guide.scala#function
 ```
 
-The next step uses it in a query. Scarlet calls the method from several threads at once, so it must be thread-safe. When an argument is null, the result is null and the method is not called. [User functions](user-functions.html) has the types you can use and the options.
+The next step uses it in a query. Scarlet calls the method from several threads at once, so it must be thread-safe. When an argument is null, the result is null and the method is not called. [User functions](api-functions.html) has the types you can use and the options.
 
 ## 6. Use it in a service {#engines}
 
@@ -178,12 +178,17 @@ All queries of a JVM share one pool of memory, which is half of the heap. Change
 | `RowLimitExceededException` | The query read or returned too many rows | Raise the limit, or add a condition |
 | `TimeoutException` | The query took too long | Raise the limit, or read less |
 
-The same call fails in the same way again, so do not retry the first four. [Errors](errors.html) has the details.
+The same call fails in the same way again, so do not retry the first four. [Errors](api-errors.html) has the details.
 
 ## Where next {#next}
 
-- [SQL](sql.html): the statements, functions and types.
-- [I/O and Parquet](io.html): CSV, JSON lines, Parquet and JDBC.
-- [Query limits](limits.html) and [Operations](operations.html): memory, threads, logs and metrics in production.
-- [Datasets and tables](datasets.html): the typed Scala API, for work that is easier in Scala than in SQL.
-- [Java and Parquet](java-service-parquet.html): a longer Java service.
+You have seen the whole library once. The next chapters explain each part:
+
+- [How Scarlet works](how-it-works.html): the four ideas behind it.
+- [Bring in your data](data.html): files, databases, your own objects, types and nulls.
+- [Ask questions with SQL](queries.html): steps, windows, and reading results.
+- [Work in code](datasets.html): your own methods, and typed data in Scala.
+- [Run in a service](services.html): memory, limits, disk, errors and monitoring.
+- [Make it fast](speed.html): what to do when a query is slow.
+
+To look something up, use the [API reference](api.html).

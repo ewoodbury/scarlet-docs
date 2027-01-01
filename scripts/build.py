@@ -28,19 +28,19 @@ FOOTER = (
     "Version 0.1.0-SNAPSHOT &middot; Scala 3.9 &middot; JDK 17 or newer "
     "&middot; MIT &middot; not on Maven Central yet"
 )
-# Prompt copied by the "Set up my agent" button on the Quickstart page.
+# Prompt copied by the "Set up my agent" button on the API start page.
 AGENT_PROMPT = (
     "Please help me set up the Scarlet query engine for my project. "
-    "See the docs at https://scarletdev.com and the repo at "
+    "Read https://scarletdev.com/docs/llms-full.txt first: it is the whole API "
+    "reference in one file. The repo is at "
     "https://github.com/ewoodbury/scarlet. "
     "Scarlet is 0.1.0-SNAPSHOT and not on Maven Central yet, so build from "
     "source with 'sbt publishLocal' and add "
     '"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT" to my build '
     "(JDK 17+, Scala 3.9.0). "
-    "Prefer the typed Scala DataFrame API (Dataset, Table, Column) or SQL via "
-    "Sql.run over the same plans, and remember transformations are lazy until "
-    "an action runs them. Verify any example by compiling and running it, and "
-    "use explain() to check the chosen plan before optimizing."
+    "Use SQL for work on tables, and check the 'Not supported' list of the SQL "
+    "language page before using less common SQL. Verify your code by compiling "
+    "and running it."
 )
 AGENT_COPY_HTML = (
     '<p class="agent-copy-wrap"><button type="button" class="agent-copy" '
@@ -1020,6 +1020,7 @@ def build_all() -> dict[Path, str]:
                 "text": plain_text(home_parsed.body),
             },
         )
+    outputs[DOCS / "llms-full.txt"] = reference_text(pages)
     outputs[DOCS / "search-index.json"] = json.dumps(entries, ensure_ascii=False, indent=1) + "\n"
     search_info = PageInfo("search", "Search", "Search the Scarlet documentation.")
     search_parsed = ParsedPage(
@@ -1034,6 +1035,25 @@ def build_all() -> dict[Path, str]:
         "</body>", '  <script src="../search.js" defer></script>\n</body>'
     )
     return outputs
+
+
+def reference_text(pages: list[PageInfo]) -> str:
+    """The API Reference section as one Markdown file, with its examples filled in."""
+    parts = ["Scarlet API reference. Source: " + SITE_URL + "/docs/api.html\n"]
+    for info in pages:
+        if not info.slug or info.section != "API Reference":
+            continue
+        text = (CONTENT / f"{info.slug}.md").read_text(encoding="utf-8")
+        text = re.sub(
+            r"^```(\w+) source=(\S+)\n```$",
+            lambda m: f"```{m[1]}\n{listing(ROOT, m[2]).rstrip()}\n```",
+            text,
+            flags=re.M,
+        )
+        text = re.sub(r" \{#[a-z0-9-]+\}$", "", text, flags=re.M)
+        text = re.sub(r"\]\(([a-z0-9-]+\.html)", rf"]({SITE_URL}/docs/\1", text)
+        parts.append(text.replace("AGENT-COPY-BUTTON\n\n", "").strip() + "\n")
+    return "\n---\n\n".join(parts)
 
 
 def plain_text(body_html: str) -> str:
