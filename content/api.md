@@ -27,6 +27,14 @@ AGENT-COPY-BUTTON
 - JDK 17 or newer. Scala 3.9 or newer for the Scala API. Java needs no Scala compiler.
 - Version `0.1.0-SNAPSHOT`. It is not on Maven Central: run `sbt publishLocal` in a checkout of `https://github.com/ewoodbury/scarlet`. The artifacts go to `~/.ivy2/local`.
 
+Add the artifacts that you use. They have the group `com.ewoodbury` and the same version:
+
+| Artifact | Contains |
+| --- | --- |
+| `scarlet_3` | Tables, SQL, engines, user functions. Always needed. |
+| `scarlet-parquet_3` | Parquet |
+| `scarlet-io_3` | CSV, NDJSON and JDBC |
+
 ```scala
 libraryDependencies += "com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"
 ```
@@ -39,7 +47,7 @@ libraryDependencies += "com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"
 </dependency>
 ```
 
-The artifact `scarlet_3` brings every module, Parquet included.
+Maven and Gradle do not read `~/.ivy2/local` by default. [Use Scarlet from Java](java.html#install) has the Gradle settings.
 
 ## Packages {#packages}
 

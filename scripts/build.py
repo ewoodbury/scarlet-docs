@@ -36,7 +36,8 @@ AGENT_PROMPT = (
     "https://github.com/ewoodbury/scarlet. "
     "Scarlet is 0.1.0-SNAPSHOT and not on Maven Central yet, so build from "
     "source with 'sbt publishLocal' and add "
-    '"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT" to my build '
+    '"com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT" to my build, '
+    'with "scarlet-parquet" and "scarlet-io" if I need files '
     "(JDK 17+, Scala 3.9.0). "
     "Use SQL for work on tables, and check the 'Not supported' list of the SQL "
     "language page before using less common SQL. Verify your code by compiling "

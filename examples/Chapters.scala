@@ -1,9 +1,11 @@
 import com.ewoodbury.scarlet.api.{Column, Dataset, ScarletEngine}
 import com.ewoodbury.scarlet.core.*
 import com.ewoodbury.scarlet.io.{CsvReader, Jdbc}
-import com.ewoodbury.scarlet.parquet.ParquetWriter
+import com.ewoodbury.scarlet.javaapi.sql.SqlFunction
+import com.ewoodbury.scarlet.parquet.{ParquetReader, ParquetWriter}
 import com.ewoodbury.scarlet.sql.*
-import java.nio.file.Files
+import java.lang.invoke.{MethodHandles, MethodType}
+import java.nio.file.{Files, Path}
 import java.sql.Connection
 import java.time.LocalDate
 import scala.concurrent.duration.*
@@ -20,6 +22,30 @@ object Chapters:
   // [/records]
 
   case class Total(customer: String, total: BigDecimal)
+
+  // [fee]
+  object Fees:
+    def fee(amount: Double): Double = math.max(0.5, amount * 0.02)
+  // [/fee]
+
+  // [names]
+  def byCountry(orders: Dataset[Row], customers: Dataset[Row]): QueryResult =
+    Sql.run(
+      """select c.country, count(*) as orders, sum(o.amount) as total
+         from orders o
+         join customers c on o.customer = c.name
+         group by c.country
+         order by total desc""",
+      Map("orders" -> orders, "customers" -> customers),
+    )
+  // [/names]
+
+  // [write]
+  def writeLarge(orders: Dataset[Row], path: Path): Unit =
+    Sql.run("select * from orders where amount > 20", Map("orders" -> orders)) match
+      case QueryResult.Rows(rows) => ParquetWriter.write(rows, path)
+      case QueryResult.Value(_, _) => ()
+  // [/write]
 
   // [jdbc]
   def openInvoices(db: Connection, customers: Dataset[Row]): List[Total] =
@@ -52,7 +78,10 @@ object Chapters:
 
     // [lazy]
     case class Big(id: Long, customer: String)
-    val big = Sql.run("select id, customer from orders where amount > 20 order by id", tables)
+    val big = Sql.run(
+      "select id, customer from orders where amount > 20 order by id",
+      tables,
+    )
     // Nothing has run yet.
     big.as[Big].foreach(println)
     // [/lazy]
@@ -134,6 +163,18 @@ object Chapters:
       case e: ScarletUserException => println(s"fix the statement or the input: ${e.getMessage}")
       case e: ScarletUnsupportedException => println(s"write it another way: ${e.getMessage}")
     // [/errors]
+
+    // [function]
+    val signature = MethodType.methodType(classOf[Double], classOf[Double])
+    val fee = SqlFunction.of(
+      MethodHandles.lookup().findVirtual(Fees.getClass, "fee", signature).bindTo(Fees),
+    )
+    val payments = Dataset.fromColumns(Vector(Column.float64("amount", Array(10, 100))))
+    val charged = payments.withFunctionColumn("fee", fee, "amount")
+    // [/function]
+    println(charged.collect().map(_.cells))
+    writeLarge(orders, dir.resolve("large.parquet"))
+    println(ParquetReader.schema(dir.resolve("large.parquet")).map(_.name))
 
     // [dataset]
     val words = Dataset.from(Seq("to be or not to be", "to do"))

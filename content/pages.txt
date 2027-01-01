@@ -12,14 +12,15 @@ index | About | Scarlet documentation.
 benchmarks | Benchmarks | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
 
 ## User Guide
-guide | 1. Getting started | From an empty project to a query in a service, in Java and Scala.
+guide | 1. Getting started | From an empty project to a query in a service.
 how-it-works | 2. How Scarlet works | The four ideas behind Scarlet: a library, lazy tables, columns, and clear refusals.
 data | 3. Bring in your data | Files, databases, your own objects, types and nulls.
 queries | 4. Ask questions with SQL | Building a question in steps, windows, and reading results.
-datasets | 5. Work in code | Your own methods on columns, and typed data in Scala.
+datasets | 5. Work in code | Your own methods on columns, and typed data.
 services | 6. Run in a service | One engine, memory, limits, disk, errors and monitoring.
 speed | 7. Make it fast | What to do when a query is slow.
-coming-from-spark-duckdb | Coming from Spark or DuckDB | Moving a small analysis into an in-process JVM application, in Scala and Java.
+java | 8. Use Scarlet from Java | The important parts of the Java API on one page.
+coming-from-spark-duckdb | Coming from Spark or DuckDB | Moving a small analysis into an in-process JVM application.
 
 ## API Reference
 api | Start here | Setup, packages, and the rules for writing correct Scarlet code.

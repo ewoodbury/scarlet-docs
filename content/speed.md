@@ -39,9 +39,6 @@ WideProject(WideFilter3(Scan))
 
 ## 5. Measure what it used {#measure}
 
-```java source=examples/Chapters.java#measure
-```
-
 ```scala source=examples/Chapters.scala#measure
 ```
 
@@ -54,3 +51,5 @@ Whole numbers and dates are the fastest keys. Text costs more, most of all when 
 ## What to expect {#expect}
 
 On standard tests with one gigabyte of data, a warm Scarlet takes about as long as DuckDB. [Benchmarks](benchmarks.html) has the numbers, and names the queries that are slower.
+
+If you write Java, one more chapter is for you: [Use Scarlet from Java](java.html).

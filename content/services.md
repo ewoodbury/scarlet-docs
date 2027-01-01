@@ -6,9 +6,6 @@ A script runs one query and ends. A service runs many at once, next to your othe
 
 Create one engine when the service starts, share it between all threads, and close it when the service stops. Creating one for each request wastes threads.
 
-```java source=examples/Chapters.java#service
-```
-
 ```scala source=examples/Chapters.scala#service
 ```
 
@@ -21,9 +18,6 @@ A prepared statement is parsed once. Each run fills in its values and can use ot
 ## Limit every query {#limits}
 
 One bad request should not take the whole heap. Give each query a budget:
-
-```java source=examples/Chapters.java#limits
-```
 
 ```scala source=examples/Chapters.scala#limits
 ```
@@ -41,7 +35,7 @@ The limits cover what Scarlet keeps while it works: groups, sorted rows, join ta
 
 ## Use the disk for large work {#spill}
 
-Spilling means writing data that does not fit to temporary files. It is off until you name a folder and the most disk space it can use, as `spillTo` does above.
+Spilling means writing data that does not fit to temporary files. It is off until you name a folder and the most disk space it can use, as `SpillOptions` does above.
 
 With it on, groups, joins, sorts and window functions over large files can use more data than the pool holds. The result still has to fit in memory. So do the rows of a join or a group that is sorted or ranked afterwards.
 
@@ -49,18 +43,12 @@ Scarlet deletes the files when the query ends. Files left by a process that was 
 
 ## Stop a query {#cancel}
 
-```java source=examples/Chapters.java#cancel
-```
-
 ```scala source=examples/Chapters.scala#cancel
 ```
 
 A query looks for this between small pieces of work, so it stops soon and not at once. It cannot interrupt your own method while that runs.
 
 ## Handle failures {#errors}
-
-```java source=examples/Chapters.java#errors
-```
 
 ```scala source=examples/Chapters.scala#errors
 ```

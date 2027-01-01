@@ -10,10 +10,7 @@ This has one consequence to remember: a query shares the heap with your applicat
 
 ## A table is a plan {#lazy}
 
-A `Table` (in Scala, a `Dataset[Row]`) does not hold rows. It holds a description of where the rows come from. A query adds steps to that description, and it runs only when you ask for its rows:
-
-```java source=examples/Chapters.java#lazy
-```
+A table, which has the type `Dataset[Row]`, does not hold rows. It holds a description of where the rows come from. A query adds steps to that description, and it runs only when you ask for its rows:
 
 ```scala source=examples/Chapters.scala#lazy
 ```
@@ -22,14 +19,14 @@ Waiting has a purpose. Scarlet sees the whole question before it starts, so it c
 
 Two things follow:
 
-- **A result runs again each time you ask.** Calling `rows()` twice runs the query twice. Keep the rows if you need them again.
-- **Most errors in the SQL appear at once, and errors in the data appear later.** An unknown column fails in `run`. A division by zero fails in `rows()`.
+- **A result runs again each time you ask.** Calling `as` twice runs the query twice. Keep the rows if you need them again.
+- **Most errors in the SQL appear at once, and errors in the data appear later.** An unknown column fails in `run`. A division by zero fails in `as`.
 
 One case does not wait. A query that gives a single number, such as `select count(*) from orders`, runs at once and holds the number.
 
 ## Work happens by column {#columns}
 
-A list of Java objects stores each order together: its id, its customer, its amount. Scarlet stores each column together instead: all ids in one `long[]`, all amounts in another.
+A list of objects stores each order together: its id, its customer, its amount. Scarlet stores each column together instead: all ids in one `Array[Long]`, all amounts in another.
 
 A sum then walks over one array of numbers. It does not follow a pointer for each row, and it does not touch the columns it does not need. Most of Scarlet's speed comes from this. It works on a few thousand rows at a time, on several threads.
 

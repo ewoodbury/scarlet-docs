@@ -1,8 +1,8 @@
 # Guide
 
-This page takes you from an empty project to a query that is ready for a service. Read it from top to bottom. It takes about 15 minutes, and every step has Java and Scala.
+This page takes you from an empty project to a query that is ready for a service. Read it from top to bottom. It takes about 15 minutes. The guide uses Scala. If you write Java, read along and then see [Use Scarlet from Java](java.html).
 
-The steps are parts of one program, [Guide.java](https://github.com/ewoodbury/scarlet-docs/blob/main/examples/Guide.java) or [Guide.scala](https://github.com/ewoodbury/scarlet-docs/blob/main/examples/Guide.scala). To run it all at once, copy that file.
+The steps are parts of one program, [Guide.scala](https://github.com/ewoodbury/scarlet-docs/blob/main/examples/Guide.scala). To run it all at once, copy that file.
 
 ## 1. Install {#install}
 
@@ -14,7 +14,7 @@ cd scarlet
 sbt publishLocal
 ```
 
-That puts the jars in the local Ivy repository, `~/.ivy2/local`. Add two of them to your project. `scarlet` is the engine with SQL, and `scarlet-parquet` reads and writes Parquet. With sbt:
+That puts the jars in the local Ivy repository, `~/.ivy2/local`. Add two of them to your project. `scarlet` is the engine with SQL, and `scarlet-parquet` reads and writes Parquet. In `build.sbt`:
 
 ```scala
 libraryDependencies += "com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"
@@ -24,50 +24,19 @@ libraryDependencies += "com.ewoodbury" %% "scarlet" % "0.1.0-SNAPSHOT"
 libraryDependencies += "com.ewoodbury" %% "scarlet-parquet" % "0.1.0-SNAPSHOT"
 ```
 
-With Gradle:
-
-```groovy
-repositories {
-    ivy {
-        url = uri("${System.getProperty("user.home")}/.ivy2/local")
-        patternLayout {
-            artifact("[organisation]/[module]/[revision]/[type]s/[artifact].[ext]")
-            ivy("[organisation]/[module]/[revision]/ivys/ivy.xml")
-        }
-    }
-    mavenCentral()
-}
-
-dependencies {
-    implementation("com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT")
-    implementation("com.ewoodbury:scarlet-parquet_3:0.1.0-SNAPSHOT")
-}
-```
-
-The code below uses these imports. In Java:
-
-```java source=examples/Guide.java#imports
-```
-
-In Scala:
+The code below uses these imports:
 
 ```scala source=examples/Guide.scala#imports
 ```
 
 ## 2. Make two files {#files}
 
-You probably have Parquet files already. For this guide, make two small ones from your own objects. A row can be a Java record or a Scala case class. The Java record must be `public`.
-
-```java source=examples/Guide.java#records
-```
+You probably have Parquet files already. For this guide, make two small ones from your own objects. A row is a case class.
 
 ```scala source=examples/Guide.scala#records
 ```
 
 The names and types of the fields become the columns of the table. `dir` is a folder of your choice:
-
-```java source=examples/Guide.java#write
-```
 
 ```scala source=examples/Guide.scala#write
 ```
@@ -76,25 +45,19 @@ The names and types of the fields become the columns of the table. `dir` is a fo
 
 Write a type for one row of the result. Its fields are matched to the columns by name:
 
-```java source=examples/Guide.java#spend
-```
-
 ```scala source=examples/Guide.scala#spend
 ```
 
 Then scan the file and run a query. You choose the name that the table has in the SQL:
 
-```java source=examples/Guide.java#query
-```
-
 ```scala source=examples/Guide.scala#query
 ```
 
-The Java program prints:
+It prints:
 
 ```text
-Spend[customer=grace, orders=1, total=80.0]
-Spend[customer=ada, orders=2, total=55.0]
+Spend(grace,1,80.0)
+Spend(ada,2,55.0)
 ```
 
 Three things to know about a scan:
@@ -107,18 +70,15 @@ Three things to know about a scan:
 
 Give each table a name, and use both in one statement:
 
-```java source=examples/Guide.java#join
-```
-
 ```scala source=examples/Guide.scala#join
 ```
 
-The Java program prints:
+It prints:
 
 ```text
-CountryTotal[country=FI, total=5.0]
-CountryTotal[country=GB, total=15.0]
-CountryTotal[country=US, total=80.0]
+CountryTotal(FI,5.0)
+CountryTotal(GB,15.0)
+CountryTotal(US,80.0)
 ```
 
 Tables can come from different places. A CSV file, the result of a JDBC query and a list of your own objects can meet in one join. [Bring in your data](data.html) has the other readers, and [SQL](sql.html) lists what a statement can contain.
@@ -127,16 +87,10 @@ Tables can come from different places. A CSV file, the result of a JDBC query an
 
 Some rules are easier to write in your own language, or already exist there. Here is one, a fee that depends on the country:
 
-```java source=examples/Guide.java#fee
-```
-
 ```scala source=examples/Guide.scala#fee
 ```
 
-Register it under a name. In Java, a static method needs its class and its name. In Scala, a method of an object needs its signature too:
-
-```java source=examples/Guide.java#function
-```
+Register it under a name. Scarlet needs the object, the name of the method and its signature:
 
 ```scala source=examples/Guide.scala#function
 ```
@@ -147,17 +101,14 @@ The next step uses it in a query. Scarlet calls the method from several threads 
 
 `Sql.run` is fine for a script. A service should create one engine when it starts, use it for all queries and close it when it stops. The engine holds your functions and its own threads.
 
-```java source=examples/Guide.java#engine
-```
-
 ```scala source=examples/Guide.scala#engine
 ```
 
-The Java program prints:
+It prints:
 
 ```text
-Charge[id=1, fee=1.2]
-Charge[id=2, fee=0.5]
+Charge(1,1.2)
+Charge(2,0.5)
 ```
 
 This example has three habits worth keeping:
@@ -187,8 +138,9 @@ You have seen the whole library once. The next chapters explain each part:
 - [How Scarlet works](how-it-works.html): the four ideas behind it.
 - [Bring in your data](data.html): files, databases, your own objects, types and nulls.
 - [Ask questions with SQL](queries.html): steps, windows, and reading results.
-- [Work in code](datasets.html): your own methods, and typed data in Scala.
+- [Work in code](datasets.html): your own methods, and typed data.
 - [Run in a service](services.html): memory, limits, disk, errors and monitoring.
 - [Make it fast](speed.html): what to do when a query is slow.
+- [Use Scarlet from Java](java.html): the same ideas with the Java API.
 
 To look something up, use the [API reference](api.html).

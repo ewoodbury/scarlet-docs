@@ -7,6 +7,8 @@ Turn files and JDBC results into tables, and write tables to files.
 - Java: `com.ewoodbury.scarlet.javaapi.parquet.{Parquet, Compression}` and `com.ewoodbury.scarlet.javaapi.io.{Io, Jdbc}`
 - Scala: `com.ewoodbury.scarlet.parquet.*` and `com.ewoodbury.scarlet.io.*`
 
+Parquet is in the artifact `scarlet-parquet_3`. CSV, NDJSON and JDBC are in `scarlet-io_3`. Neither comes with `scarlet_3`.
+
 ## Which method {#which}
 
 | Source | Java | Scala | Reads rows |
