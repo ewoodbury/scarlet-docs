@@ -8,8 +8,9 @@
 
 ## Home
 * Home | ../index.html
-index | About | Scarlet documentation.
+about | About | What Scarlet is, why it exists, and what it is not.
 benchmarks | Benchmarks | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
+index | All pages | Every page of the Scarlet documentation.
 
 ## User Guide
 guide | 1. Getting started | From an empty project to a query in a service.
