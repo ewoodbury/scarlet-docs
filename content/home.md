@@ -1,13 +1,11 @@
 # Scarlet
 
-Fast SQL and analytics inside your JVM.
+A columnar query engine for the JVM, written in Scala 3. Designed for:
 
-Designed around:
-
-- **Correctness:** tested against DuckDB
-- **Performance:** close to DuckDB speed
-- **Simplicity:** 100% pure JVM
-- **Usefulness:** made for real applications
+- **Correctness:** strong testing and type safety
+- **Simplicity:** 100% pure JVM, no native interface
+- **Performance:** on par with DuckDB
+- **Usefulness:** made for real-world applications
 
 ## Key features {#features}
 
