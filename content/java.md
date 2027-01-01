@@ -1,159 +1,115 @@
-# Java
+# Use Scarlet from Java
 
-Scarlet targets the JVM and exposes Java-visible entry points for tables and SQL. Java 17 or newer is required, the same as for Scala callers.
+Scarlet has its own API for Java, made of records, builders and `java.util` types. The ideas are those of the earlier chapters. This page shows the parts you need to know.
 
-## Setup {#setup}
+## Install {#install}
 
-The umbrella artifact is `com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT`. It brings the API, SQL, execution, and the Scala 3 runtime transitively. There is no Maven Central release yet: run `sbt publishLocal` in the Scarlet checkout to publish the artifacts to the local Ivy repository (`~/.ivy2/local`), and point Maven, Gradle, or sbt at that repository or your own until a remote release exists.
-
-Maven:
-
-```xml
-<dependency>
-  <groupId>com.ewoodbury</groupId>
-  <artifactId>scarlet_3</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
-</dependency>
-```
-
-Gradle:
+You need JDK 17 or newer, and no Scala compiler. Build Scarlet once, as [Getting started](guide.html#install) shows. With Gradle:
 
 ```groovy
-implementation("com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT")
-```
-
-sbt:
-
-```scala
-libraryDependencies += "com.ewoodbury" % "scarlet_3" % "0.1.0-SNAPSHOT"
-```
-
-## Java program {#program}
-
-Save this as `Totals.java`. It builds a table from typed columns, runs one SQL statement, and prints the resulting rows:
-
-```java source=examples/Totals.java
-import com.ewoodbury.scarlet.javaapi.Row;
-import com.ewoodbury.scarlet.javaapi.Table;
-import com.ewoodbury.scarlet.javaapi.sql.QueryResult;
-import com.ewoodbury.scarlet.javaapi.sql.Sql;
-import java.util.Arrays;
-import java.util.Map;
-
-public class Totals {
-  public static void main(String[] args) {
-    Table orders = Table.builder()
-        .int32("customer", new int[] {1, 1, 2, 2, 3})
-        .int64("amount", new long[] {40L, 15L, 20L, 80L, 5L})
-        .build();
-
-    QueryResult result = Sql.run(
-        "select customer, sum(amount) as total from orders group by customer order by customer",
-        Map.of("orders", orders)
-    );
-
-    if (result.isScalar()) {
-      System.out.println(result.scalarValue());
-    } else {
-      for (Row row : result.rows()) {
-        System.out.println(Arrays.toString(row.values()));
-      }
+repositories {
+    ivy {
+        url = uri("${System.getProperty("user.home")}/.ivy2/local")
+        patternLayout {
+            artifact("[organisation]/[module]/[revision]/[type]s/[artifact].[ext]")
+            ivy("[organisation]/[module]/[revision]/ivys/ivy.xml")
+        }
     }
-  }
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.ewoodbury:scarlet_3:0.1.0-SNAPSHOT")
+    implementation("com.ewoodbury:scarlet-parquet_3:0.1.0-SNAPSHOT")
 }
 ```
 
-## Output {#output}
+With Maven, use the same coordinates: group `com.ewoodbury`, artifacts `scarlet_3` and `scarlet-parquet_3`. For CSV, JSON or JDBC, add `scarlet-io_3`.
 
-```text
-[1, 55]
-[2, 100]
-[3, 5]
+Import Scarlet's classes from packages that start with `com.ewoodbury.scarlet.javaapi`. Only the exceptions come from `com.ewoodbury.scarlet.core`. If your editor offers two classes called `QueryOptions` or `ScarletEngine`, take the one in `javaapi`.
+
+## Make tables from records {#records}
+
+A table is a `Table`. A `public` record describes its rows:
+
+```java source=examples/Guide.java#records
 ```
 
-The Java entry points are in `com.ewoodbury.scarlet.javaapi`. `Table.builder` builds a table, `Sql.run` runs a statement, and `QueryResult` holds the rows. The [API Reference](api-java.html) documents the full Java surface; the [SQL guide](sql.html) covers the statements.
-
-## Custom Java functions {#custom-functions}
-
-Register a static Java method as a SQL function, then run it in SQL with an engine
-created from the function set:
-
-```java source=examples/CustomFunctions.java
-import com.ewoodbury.scarlet.javaapi.Row;
-import com.ewoodbury.scarlet.javaapi.ScarletEngine;
-import com.ewoodbury.scarlet.javaapi.Table;
-import com.ewoodbury.scarlet.javaapi.sql.Engine;
-import com.ewoodbury.scarlet.javaapi.sql.QueryResult;
-import com.ewoodbury.scarlet.javaapi.sql.SqlFunction;
-import com.ewoodbury.scarlet.javaapi.sql.SqlFunctions;
-import com.ewoodbury.scarlet.javaapi.sql.TableFunctions;
-import java.lang.invoke.MethodHandles;
-import java.util.Arrays;
-import java.util.Map;
-
-public class CustomFunctions {
-
-  public static double fee(double amount) {
-    return amount * 1.02;
-  }
-
-  public static boolean over(double amount) {
-    return amount > 100.0;
-  }
-
-  public static void main(String[] args) {
-    Table orders = Table.builder()
-        .utf8("customer", new String[] {"ada", "grace", "linus"})
-        .float64("amount", new double[] {120.0, 80.0, 250.0})
-        .build();
-
-    SqlFunction fee = SqlFunction.of(MethodHandles.lookup(), CustomFunctions.class, "fee");
-    SqlFunction over = SqlFunction.of(MethodHandles.lookup(), CustomFunctions.class, "over");
-    SqlFunctions functions = SqlFunctions.builder()
-        .add("fee", fee)
-        .add("over", over)
-        .build();
-
-    try (Engine engine = Engine.create(functions)) {
-      QueryResult result = engine.sql(
-          "select customer, fee(amount) as charged from orders order by customer",
-          Map.of("orders", orders));
-      for (Row row : result.rows()) {
-        System.out.println(Arrays.toString(row.values()));
-      }
-    }
-
-    Table charged = TableFunctions.withColumn(orders, "charged", fee, "amount");
-    Table big = TableFunctions.filter(charged, over, "amount");
-    try (ScarletEngine engine = ScarletEngine.create()) {
-      for (Row row : engine.collect(big)) {
-        System.out.println(Arrays.toString(row.values()));
-      }
-    }
-  }
-}
+```java source=examples/Guide.java#write
 ```
 
-Output:
+Use `Long` and not `long` for a field that can be null. If your values are in arrays, use `Table.builder()`.
 
-```text
-[ada, 122.4]
-[grace, 81.6]
-[linus, 255.0]
-[ada, 120.0, 122.4]
-[linus, 250.0, 255.0]
+## Query a file {#query}
+
+`Parquet.scan` takes a file, a list of files or a folder. `as` turns each row into a record, and matches names:
+
+```java source=examples/Guide.java#spend
 ```
 
-The same `SqlFunction` also works without SQL through `TableFunctions.withColumn`
-and `TableFunctions.filter`, as in the second half of the example. A function is
-called from several query threads at once, so it must be thread-safe; by default
-a `null` argument gives a `null` result without calling the method, and
-`SqlFunction.acceptNulls()` passes Java `null` to object-typed parameters
-instead. See [user functions](user-functions.html) for supported types and the
-full rules.
+```java source=examples/Guide.java#query
+```
 
-## Engines {#engines}
+The types must match too. A count is a `long`, and a sum of `BigDecimal` is a `BigDecimal`.
 
-`ScarletEngine.create()` makes an isolated engine that owns its runtime. Use it with `try`-with-resources; `close` is idempotent and an action after `close` fails. `Sql.run` without an engine uses the process-wide execution service. See [javaapi](api-java.html#engine).
+There are other ways to read a result:
 
-Reading Parquet files and folders without a schema, and serving queries from one reused engine, is covered in [Query Parquet from a Java service](java-service-parquet.html).
+| You want | Use |
+| --- | --- |
+| One number, from a query such as `select count(*) from orders` | `result.scalarValue()` |
+| Rows without a record | `result.rows()` |
+| A `java.util.stream.Stream` | `result.stream()`, and close it |
+| A large result as arrays | `result.openCursor()`, and close it |
+
+## Call your own method {#function}
+
+A `public static` method needs only its class and its name:
+
+```java source=examples/Guide.java#fee
+```
+
+```java source=examples/Guide.java#function
+```
+
+Several threads call it at once, so it must be thread-safe. SQL can use it on an engine that was created with these functions, as the next step does.
+
+## Use one engine in a service {#engine}
+
+`Engine` runs SQL. Create one when the service starts, share it, and close it at the end:
+
+```java source=examples/Guide.java#engine
+```
+
+Parameters are plain Java values in a `List`. To set the number of threads, or to let large queries use the disk, create the engine with options:
+
+```java source=examples/Chapters.java#service
+```
+
+There is a second class, `ScarletEngine`. It has no SQL. It collects, counts and measures a `Table` directly.
+
+## Handle failures {#errors}
+
+`ScarletUserException` and `ScarletUnsupportedException` are interfaces, and Java cannot catch an interface. Catch a class, and check the type:
+
+```java source=examples/Chapters.java#errors
+```
+
+A query that takes too long throws `TimeoutException`. Scarlet does not declare it, so the compiler refuses a `catch` for it alone. Catch `Exception` and check the type.
+
+## From Scala to Java {#differences}
+
+The other chapters use Scala. This table translates what you see there:
+
+| In Scala | In Java |
+| --- | --- |
+| `Dataset[Row]` | `Table` |
+| `Dataset.fromSource(ParquetReader.source(path))` | `Parquet.scan(path)` |
+| `CsvReader`, `NdjsonReader` and their writers | `Io` |
+| `result.as[Total]` | `result.as(Total.class)` |
+| `SqlParam.Text("ada")` | `"ada"` |
+| `SpillOptions` | `EngineOptions.builder().spillTo(…)` |
+| `CancellationToken` | `Cancellation` |
+| Typed datasets with `map` and `reduceByKey` | Not available. Use SQL with your own methods. |
+| The rows of a result are a table | They are not. Read them with `as`, and make a table with `Table.fromRecords`. |
+
+The pages of the [API reference](api.html) list the Java signatures before the Scala ones.

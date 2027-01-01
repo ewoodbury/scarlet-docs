@@ -87,10 +87,10 @@ def check() -> list[str]:
 
         if parser.h1_count != 1:
             errors.append(f"{rel}: expected one h1, found {parser.h1_count}")
-        # The Quickstart page alone may carry one script: the agent-copy button.
+        # The API start page alone may carry one script: the agent-copy button.
         # The Search page alone may carry one script: ../search.js.
         allowed_scripts = (
-            rel.as_posix() == "docs/quickstart.html" or rel.as_posix() == "docs/search.html"
+            rel.as_posix() == "docs/api.html" or rel.as_posix() == "docs/search.html"
         )
         if parser.script_count and not (allowed_scripts and parser.script_count == 1):
             errors.append(f"{rel}: contains a script tag")
@@ -144,7 +144,7 @@ def check() -> list[str]:
     for top in ("index.html", "style.css", "favicon.svg", "CNAME", ".nojekyll"):
         if not (ROOT / top).exists():
             errors.append(f"missing top-level file: {top}")
-    for page in ("index.html", "quickstart.html", "execution.html", "sql.html", "java.html", "benchmarks.html"):
+    for page in ("index.html", "guide.html", "api.html", "sql.html", "benchmarks.html"):
         if not (DOCS / page).exists():
             errors.append(f"missing docs page: docs/{page}")
 

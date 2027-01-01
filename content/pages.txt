@@ -8,42 +8,30 @@
 
 ## Home
 * Home | ../index.html
-index | About | Scarlet documentation.
+about | About | What Scarlet is, why it exists, and what it is not.
 benchmarks | Benchmarks | Cross-engine recordings against DuckDB 2.0.0, including the queries where Scarlet is slower.
+index | All pages | Every page of the Scarlet documentation.
 
 ## User Guide
-guide | Guide | From an empty project to a query in a service, in Java and Scala.
-coming-from-spark-duckdb | Coming from Spark or DuckDB | Moving a small analysis into an in-process JVM application, in Scala and Java.
-quickstart | Scala quickstart | Typed datasets, tables, SQL and I/O in short Scala programs.
-datasets | Datasets and tables | Building a Dataset, tables of rows, laziness, and actions.
-transformations | Transformations | Map, filter, set operations, sorting, and aggregation over keys.
-joins | Joins | Inner and outer joins over key-value datasets, and null keys.
-types | Types and nulls | Column kinds, cells, decimal and date storage, and null semantics.
-io | I/O and Parquet | CSV, NDJSON, Parquet, and JDBC readers and writers.
-performance | Performance | Reading explain output, per-query options, and measuring runs.
-errors | Errors | Public exception types, what each is raised for, and cancellation.
-explain | Explain | Example plans from explain(): columnar, SQL, and row fallback.
-operations | Operations | Monitoring with JFR and metrics, logging, spill files, and JVM sizing.
-limits | Query limits | Memory and row limits, timeouts, cancellation, and retries.
-concepts | Concepts | Lazy Datasets, columnar execution, the row fallback, and explain output.
-user-functions | User functions | Calling your own JVM methods from SQL and from Dataset and Table plans.
-configuration | Configuration | Per-query options, spill, threads, engines, and environment settings.
+guide | 1. Getting started | From an empty project to a query in a service.
+how-it-works | 2. How Scarlet works | The four ideas behind Scarlet: a library, lazy tables, columns, and clear refusals.
+data | 3. Bring in your data | Files, databases, your own objects, types and nulls.
+queries | 4. Ask questions with SQL | Building a question in steps, windows, and reading results.
+datasets | 5. Work in code | Your own methods on columns, and typed data.
+services | 6. Run in a service | One engine, memory, limits, disk, errors and monitoring.
+speed | 7. Make it fast | What to do when a query is slow.
+java | 8. Use Scarlet from Java | The important parts of the Java API on one page.
+coming-from-spark-duckdb | Coming from Spark or DuckDB | Moving a small analysis into an in-process JVM application.
 
 ## API Reference
-* Scala API | api/index.html
-execution | Execution | The plan, the rewrite engine, the physical planner, the columnar path, and the row fallback.
-sql | SQL | Running SELECT statements over wide collections, handling results, and explaining a statement.
-java | Java | Maven and Gradle coordinates, a complete Java 17 program, and the static JVM entry points.
-java-service-parquet | Java and Parquet | Querying Parquet files and folders from a Java 17 service, with one reused engine.
-api-guide-datasets | API guide: datasets | Filtering, mapping, grouping, sorting, joins, and reading results in Scala and Java.
-api-guide-types | API guide: types | Scalar kinds, nulls, and nested structs, lists and maps in Scala and Java.
-api-guide-user-functions | API guide: user functions | Registering and calling JVM methods from SQL and column plans in Scala and Java.
-api-guide-sql | API guide: SQL | Running queries, parameters, prepared queries, results, and errors in Scala and Java.
-api-guide-reading-writing | API guide: reading and writing | Building tables, declared schemas, and CSV, NDJSON and Parquet round trips in Scala and Java.
-api-guide-engine-configuration | API guide: engine and configuration | Creating, configuring, and closing engines in Scala and Java.
-api-dataset | api | Dataset, Column, Table, and ScarletEngine.
-api-sql | sql | Sql, PreparedQuery, SqlParam, and QueryResult.
-api-io | io and parquet | CSV, NDJSON, JDBC, and Parquet readers and writers.
-api-core | core | Row, Cell, QueryOptions, TableSource, and errors.
-api-java | javaapi | Table, Row, engine, options, and metrics.
-api-java-io | javaapi I/O | SQL, CSV, NDJSON, JDBC, and Parquet entry points.
+api | Start here | Setup, packages, and the rules for writing correct Scarlet code.
+api-sql | Running SQL | Sql, Engine, PreparedQuery, QueryResult and parameters.
+sql | SQL language | Every clause, operator, function and cast, and what is refused.
+api-tables | Tables and types | Table, Column, Row, Cell, batches and column kinds.
+api-io | Reading and writing | Parquet, CSV, NDJSON and JDBC.
+api-engine | Engine and options | Engines, threads, memory, disk, limits and cancellation.
+api-functions | User functions | SqlFunction, SqlFunctions and TableFunctions.
+api-dataset | Datasets | Typed operations and joins in Scala.
+api-errors | Errors | Every exception, its cause, and what to do.
+api-metrics | Metrics and monitoring | Measured runs, listeners, Flight Recorder events and logs.
+* Scaladoc | api/index.html

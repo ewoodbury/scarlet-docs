@@ -44,7 +44,7 @@ DECL_RE = re.compile(
     r"case\s+class|final\s+class|trait|interface|class|type|def|val|case)\b"
 )
 LEADING_MOD_RE = re.compile(
-    r"^(?:@\w+(?:\([^)]*\))?\s+|(?:override|transparent|inline|final|open|sealed|"
+    r"^(?:@\w+(?:\([^)]*\))?\s+|(?:override|transparent|inline|final|open|sealed|public|static|"
     r"abstract|protected|implicit|lazy|private\[[^\]]+\])\s+)"
 )
 HARD_PRIVATE_RE = re.compile(
@@ -282,7 +282,7 @@ def take_group(text: str, open_ch: str, close_ch: str) -> tuple[str, str]:
 
 def canon(type_text: str) -> str:
     text = re.sub(r"\s+", "", type_text)
-    text = text.replace(";", "").replace("{", "").replace("}", "")
+    text = text.replace("...", "*").replace(";", "").replace("{", "").replace("}", "")
     for prefix in PREFIXES:
         text = text.replace(prefix, "")
     rewritten = []
